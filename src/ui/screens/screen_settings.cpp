@@ -10,7 +10,6 @@
 #include "../../modules/brightness.h"
 #include "../../touch/touch.h"
 #include <WiFi.h>
-#include <esp_sleep.h>
 #include <cstdio>
 #include <cstring>
 
@@ -137,8 +136,7 @@ static void schedSave() {
 
 static const char *s_briLabels[BRI_LEVELS] = {"AUTO","DIM","LOW","MED","HIGH","MAX"};
 static bool s_refreshRequested = false;
-static bool s_pwrConfirm = false;
-static unsigned long s_pwrConfirmMs = 0;
+static bool s_pwrOffRequested = false;
 
 // ── Auto-reboot toggle ──────────────────────────────────────────────────────
 static bool s_autoReboot = true;   // default ON
@@ -434,7 +432,7 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
         tft.drawRect(PWR_X, PWR_Y, BTN_SQ_W, BTN_SQ_H, COL_RED);
         tft.setTextFont(FONT_SM);
         tft.setTextColor(COL_RED, COL_INPUTBG);
-        const char *pwrLabel = s_pwrConfirm ? "SURE?" : "PWR OFF";
+        const char *pwrLabel = "PWR OFF";
         int plw = tft.textWidth(pwrLabel);
         tft.setCursor(PWR_X + (BTN_SQ_W - plw) / 2, PWR_Y + (BTN_SQ_H - 8) / 2);
         tft.print(pwrLabel);
@@ -569,46 +567,33 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
 
 // ── Tap handling ──────────────────────────────────────────────────────────────
 bool screenSettingsTap(TFT_eSPI &tft, int16_t tx, int16_t ty) {
-    if (s_pwrConfirm && millis() - s_pwrConfirmMs > 5000) {
-        s_pwrConfirm = false;
-    }
-
     // E-Ink toggle (top-left)
     if (tx >= EINK_X && tx < EINK_X + BTN_SQ_W &&
         ty >= EINK_Y && ty < EINK_Y + BTN_SQ_H) {
-        s_pwrConfirm = false;
         invertSet(!invertGet());
         return true;
     }
 
-    // Power Off (top-right) — two-tap confirmation
+    // Power Off (top-right) — one tap, no confirmation.  Waking is a single
+    // tap too, so a mistaken power-off costs a couple of seconds, not a trip
+    // to the board's reset switch.
     if (tx >= PWR_X && tx < PWR_X + BTN_SQ_W &&
         ty >= PWR_Y && ty < PWR_Y + BTN_SQ_H) {
-        if (s_pwrConfirm && millis() - s_pwrConfirmMs < 5000) {
-            tft.fillScreen(COL_BG);
-            tft.setTextFont(FONT_MD);
-            tft.setTextColor(g_themeColor, COL_BG);
-            tft.setCursor(80, 110);
-            tft.print("Shutting down...");
-            delay(500);
-            // Deep sleep — wake on touch IRQ (GPIO 36, active low).
-            // Blank the panel and hold the backlight pin off through sleep;
-            // this path used to leave both of them running.
-            tft.writecommand(TFT_DISPOFF);
-            brightnessShutdownForSleep();
-            esp_sleep_enable_ext0_wakeup(GPIO_NUM_36, 0);
-            esp_deep_sleep_start();
-        } else {
-            s_pwrConfirm = true;
-            s_pwrConfirmMs = millis();
-        }
+        tft.fillScreen(COL_BG);
+        tft.setTextFont(FONT_MD);
+        tft.setTextColor(g_themeColor, COL_BG);
+        tft.setCursor(80, 110);
+        tft.print("Shutting down...");
+        delay(500);
+        // main.cpp owns the sleep: panel sleep-in, backlight hold, the
+        // touch-IRQ pull-up and the EXT0 wake source.  It polls this flag.
+        s_pwrOffRequested = true;
         return true;
     }
 
     // Refresh Weather (bottom-left)
     if (tx >= REFRESH_X && tx < REFRESH_X + BTN_SQ_W &&
         ty >= REFRESH_Y && ty < REFRESH_Y + BTN_SQ_H) {
-        s_pwrConfirm = false;
         s_refreshRequested = true;
         return true;
     }
@@ -616,7 +601,6 @@ bool screenSettingsTap(TFT_eSPI &tft, int16_t tx, int16_t ty) {
     // Auto Reboot toggle (bottom-right)
     if (tx >= LOC_X && tx < LOC_X + BTN_SQ_W &&
         ty >= LOC_Y && ty < LOC_Y + BTN_SQ_H) {
-        s_pwrConfirm = false;
         autoRebootLoad();
         s_autoReboot = !s_autoReboot;
         autoRebootSave();
@@ -735,6 +719,14 @@ bool screenSettingsTap(TFT_eSPI &tft, int16_t tx, int16_t ty) {
 bool screenSettingsRefreshTapped() {
     if (s_refreshRequested) {
         s_refreshRequested = false;
+        return true;
+    }
+    return false;
+}
+
+bool screenSettingsPowerOffTapped() {
+    if (s_pwrOffRequested) {
+        s_pwrOffRequested = false;
         return true;
     }
     return false;

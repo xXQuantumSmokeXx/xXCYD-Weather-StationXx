@@ -1,6 +1,6 @@
 # xXCYD-Weather-StationXx
 
-CYD tactical monitoring station — real-time weather, space weather, solar day almanac, US power outage tracking, volcano activity tracking, wildfire & earthquake tracking, CONUS situational and weather maps, breaking news, Apocalypse Early Warning System (business-jet anomaly detection), customizable display profiles, and Somnus intelligent power management — overnight scheduled deep sleep that wakes on a timer or a tap.
+CYD tactical monitoring station — real-time weather, space weather, solar day almanac, US power outage tracking, volcano activity tracking, wildfire & earthquake tracking, CONUS situational and weather maps, breaking news, Apocalypse Early Warning System (business-jet anomaly detection), customizable display profiles, and Somnus intelligent power management — overnight scheduled deep sleep and a touch-to-wake power-off.
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-xXSmokeXx-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/xXSmokeXx)
 
@@ -128,6 +128,7 @@ CYD tactical monitoring station — real-time weather, space weather, solar day 
 - **Tap to wake** — the screen wakes on a single tap whenever it is dark from the inactivity Sleep Timer or from the Scheduled Sleep window
 - Inactivity sleep (Sleep Timer) blanks the panel and backlight and keeps the ESP32 connected, so the wake is instant
 - Scheduled sleep (SCHED) deep-sleeps the ESP32 through the window, with a timer wake at WAKE and a touch wake on GPIO 36 (EXT0). A tap wakes the device early; it then gets a one-minute grace before the schedule can put it back to sleep
+- **Power-off wake (PWR OFF)** — the settings power button deep-sleeps the ESP32 with the panel and backlight held off, and a **single tap on the screen** wakes it again. A PWR OFF wake skips the ten-endpoint boot prefetch, so it lands on the last screen in a couple of seconds instead of a splash parade, and from there it behaves like any normal boot — it stays on until you tap PWR OFF again. Holding the screen for 2 seconds anywhere sends it straight back to sleep if you change your mind
 
 **SETTINGS screen:**
 - **Sleep Timer** — panel and backlight auto-off after inactivity (OFF / 15s / 30s / 1m / 5m). While dark the device stops redrawing, auto-rotation and scheduled fetches; tap or swipe to wake and the screen redraws immediately
@@ -139,7 +140,7 @@ CYD tactical monitoring station — real-time weather, space weather, solar day 
 - E-Ink mode — inverts display to white-background / black-foreground, toggled from the settings screen
 - 9 theme accent colors, saved across reboots
 - **Auto Reboot Toggle** — tap AUTO RST to enable/disable the 5-hour periodic ESP.restart() that prevents heap fragmentation. Theme-color border when ON, dim when OFF. Defaults to ON — toggle OFF for long-running uptime testing.
-- Power Off — two-tap confirmation ("PWR OFF" → "SURE?") engages **Somnus Deep-Sleep Recovery**: the panel is blanked and the backlight pin held off, then the ESP32 enters ultra-low-power deep sleep and stays off. Touch does not wake it; power-cycle the device to turn it back on
+- Power Off — one tap on PWR OFF puts the device into deep sleep: the panel is blanked and put into driver sleep-in, the backlight pin is held off, and the CPU stops. The touch controller stays powered on its IRQ line, so a **single tap on the panel** brings it back — no need to reach the board's reset or power switch. A PWR OFF wake stays on until you tap PWR OFF again; holding the panel for 2 seconds sends it straight back to sleep
 
 **General:**
 - Auto-detects location via IP geolocation; no config needed beyond WiFi credentials

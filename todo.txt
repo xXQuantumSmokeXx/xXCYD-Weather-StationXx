@@ -64,6 +64,34 @@ Worker — crew news digest (2026-11-17)
       items, verified live after the deploy. No device change, no firmware
       release.
 
+v1.5.9 — Somnus, Interrupted
+------------------------------
+[x] One-tap PWR OFF, one-tap wake (2026-12-01)
+    - [x] PWR OFF is a single tap.  The "PWR OFF → SURE?" confirm state is
+      gone: the button blanks the panel and arms deep sleep immediately.
+      Waking is one tap too, so a mistaken power-off costs ~2 s instead of a
+      trip to the board's reset switch.
+    - [x] Shared deep-sleep path.  enterDeepSleep()/armDeepSleep() replace the
+      two hand-rolled shutdowns (PWR OFF in screen_settings.cpp, scheduled
+      sleep in main.cpp).  Both write a SleepReason into RTC memory, send
+      DISPOFF + SLPIN (0x10) to the panel, hold the backlight low through
+      sleep and arm EXT0 on GPIO36 for the touch wake.
+    - [x] Fast wake.  setup() reads the reason and skips FETCH_BOOT_BG for
+      both scheduled and PWR OFF wakes, triggers a weather fetch and shows
+      "Waking up...".  Confirmed on hardware: READY about 1 s after the boot
+      banner, PWR OFF wake ~1.6 s in total.
+    - [x] T_IRQ pull-up.  ESP-IDF's EXT0 setup enables only the RTC input, not
+      a pull-up, and the XPT2046 PENIRQ line is open-drain, so GPIO36 could
+      float and wake the board on its own.  rtc_gpio_pullup_en() before sleep
+      and after wake makes the line deterministic (~µA).  Confirmed with a
+      six-minute silent watch: no spurious wakes.
+    - [x] Waking finger swallowed (first touch dropped until release), and a
+      2 s hold anywhere returns to deep sleep.  No timed auto-off: a wake
+      stays on like a normal boot until PWR OFF is tapped again.
+    - [x] README: Somnus Intelligent Power Management updated for the
+      tap-to-wake PWR OFF and the shared fast wake.
+    - Both variants built clean; images attached to the release.
+
 v1.5.8 — Wake Up Call
 ------------------------------
 [x] Tap-to-wake actually wakes (2026-11-20)

@@ -5,6 +5,7 @@
 #include <time.h>
 #include <esp_sleep.h>
 #include <driver/gpio.h>
+#include <driver/rtc_io.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <freertos/semphr.h>
@@ -63,10 +64,31 @@ static unsigned long s_ttLastMs            = 0;     // triple-tap reboot: timest
 static unsigned long s_dtPendingMs         = 0;     // double-tap pause: deferred until the reboot window expires
 static char          s_updateStr[24]  = "Never";
 
-// Persists across deep sleep.  1 means the last shutdown was the scheduled
-// sleep window, so setup() can skip the ten-endpoint boot prefetch and let
-// the active screen fetch only what it needs.  A PWR OFF leaves it at 0.
+// Deep-sleep bookkeeping.  s_rtcSlept survives in RTC memory across the sleep
+// so the next boot can tell a scheduled wake from a manual PWR OFF and skip the
+// ten-endpoint prefetch.  Any touch wakes either kind, and a wake stays on like
+// a normal boot — only a 2 s hold (or PWR OFF again) sends it back to sleep.
+enum SleepReason : uint8_t {
+    SLEEP_NONE      = 0,
+    SLEEP_SCHEDULED = 1,
+    SLEEP_POWER_OFF = 2,
+};
 RTC_DATA_ATTR static uint8_t s_rtcSlept = 0;
+
+// Set for the whole boot that follows a PWR OFF tap-wake.  Arms the idle return
+// to sleep and the hold-anywhere bail-out.
+static bool          s_pwrOffWake    = false;
+// The finger that woke the device must not register as a tap on the UI that
+// boots underneath it.
+static bool          s_swallowTouch  = false;
+static unsigned long s_touchHeldSince = 0;
+
+// Tap-wake housekeeping (PWR OFF only).
+#define PWR_SLEEP_HOLD_MS   2000      // hold anywhere → straight back to sleep
+
+// ILI9341 sleep-in.  TFT_SLPIN is only defined for some drivers in TFT_eSPI,
+// and the panel is an ILI9341 on both CYD variants.
+#define PANEL_SLPIN 0x10
 
 // ── Panel / backlight sleep ───────────────────────────────────────────────
 // The sleep timer used to blank only the PWM.  Blanking the panel too saves
@@ -87,6 +109,47 @@ static void backlightWake() {
     s_needsRedraw = true;     // the clock may have advanced while dark
 }
 
+// Blank the panel and put its driver into sleep-in.  DISPOFF alone only stops
+// the scan-out; sleep-in is what drops the panel's own draw for the whole
+// sleep.  tft.init() in setup() wakes it on the next boot, so nothing needs to
+// happen on the way back up.
+static void panelSleepIn() {
+    tft.writecommand(TFT_DISPOFF);
+    tft.writecommand(PANEL_SLPIN);
+    delay(5);
+}
+
+// The touch IRQ (T_IRQ) is open drain, and ESP-IDF's EXT0 setup only enables the
+// RTC input — it does not enable a pull-up.  Without one the line floats, so the
+// wake is either dead or self-triggering.  The internal RTC pull-up costs a few
+// µA and holds the line high until a finger pulls it down.
+static void touchIrqPullUp() {
+    rtc_gpio_init((gpio_num_t)TOUCH_IRQ);
+    rtc_gpio_set_direction((gpio_num_t)TOUCH_IRQ, RTC_GPIO_MODE_INPUT_ONLY);
+    rtc_gpio_pullup_en((gpio_num_t)TOUCH_IRQ);
+    rtc_gpio_pulldown_dis((gpio_num_t)TOUCH_IRQ);
+}
+
+// Arm the wake source and stop.  Does not return.
+static void armDeepSleep(uint8_t reason, uint32_t timerSecs) {
+    Serial.printf("[SLEEP] %s — %s\n",
+                  reason == SLEEP_POWER_OFF ? "PWR OFF" : "scheduled",
+                  timerSecs ? "timer + touch wake" : "touch wake");
+    Serial.flush();
+    brightnessShutdownForSleep();   // BL held low for the whole deep sleep
+    touchIrqPullUp();
+    s_rtcSlept = reason;
+    if (timerSecs) esp_sleep_enable_timer_wakeup((uint64_t)timerSecs * 1000000ULL);
+    esp_sleep_enable_ext0_wakeup((gpio_num_t)TOUCH_IRQ, 0);   // tap wakes it
+    esp_deep_sleep_start();                                   // does not return
+}
+
+// Full shut-down path: panel and backlight off first, then sleep.
+static void enterDeepSleep(uint8_t reason, uint32_t timerSecs) {
+    panelSleepIn();
+    armDeepSleep(reason, timerSecs);
+}
+
 // Sleep until the schedule's wake hour instead of idling with WiFi, the panel
 // and the CPU awake for the whole window.  Deep sleep draws a few microamps;
 // the old backlight-only sleep still burned ~150-190 mA for hours.
@@ -102,15 +165,10 @@ static void enterScheduledSleep(int wakeHr) {
     uint64_t secs = (uint64_t)(target - now);
     if (secs < 60) secs = 60;   // never sleep/wake-loop on clock granularity
 
-    Serial.printf("[SLEEP] scheduled deep sleep %llu s (wake %02d:00)\n",
-                  (unsigned long long)secs, wakeHr);
+    Serial.printf("[SLEEP] scheduled wake at %02d:00 (%llu s)\n",
+                  wakeHr, (unsigned long long)secs);
     Serial.flush();
-    tft.writecommand(TFT_DISPOFF);
-    brightnessShutdownForSleep();   // BL held low for the whole deep sleep
-    s_rtcSlept = 1;
-    esp_sleep_enable_timer_wakeup(secs * 1000000ULL);
-    esp_sleep_enable_ext0_wakeup(GPIO_NUM_36, 0);   // touch wakes it early
-    esp_deep_sleep_start();                          // does not return
+    enterDeepSleep(SLEEP_SCHEDULED, (uint32_t)secs);
 }
 enum RefreshBit : uint16_t {
     REFRESH_FIRES     = 1 << 0,
@@ -982,6 +1040,10 @@ static void touchCalibrate() {
 #endif
 }
 
+// PWR OFF wake.  Any touch on the panel wakes the chip (EXT0 on T_IRQ), and
+// once awake it is a normal boot on the fast path: it stays on until PWR OFF is
+// tapped again or the 2 s hold-to-sleep gesture in loop() is used.  No timed
+// auto-off — that would make a waking tap behave like the scheduled sleep.
 // ─────────────────────────────────────────────────────────────────────────
 void setup() {
     Serial.begin(115200);
@@ -993,13 +1055,28 @@ void setup() {
     gpio_hold_dis((gpio_num_t)TFT_BL);
     gpio_deep_sleep_hold_dis();
 
-    // A scheduled deep sleep sets s_rtcSlept before calling
-    // esp_deep_sleep_start().  PWR OFF never sets it, so that path still gets
-    // the normal boot prefetch when touched awake.
-    esp_sleep_wakeup_cause_t wakeCause = esp_sleep_get_wakeup_cause();
-    bool wokeFromScheduledSleep = (s_rtcSlept == 1) &&
-                                  wakeCause != ESP_SLEEP_WAKEUP_UNDEFINED;
+    // Kill the backlight before anything else can light it: after a wake the
+    // pin floats until brightnessInit() runs, and the wake gate below has to
+    // boot in the dark.
+    pinMode(TFT_BL, OUTPUT);
+    digitalWrite(TFT_BL, TFT_BACKLIGHT_ON ? LOW : HIGH);
+
+    // SLEEP_NONE (normal boot), SLEEP_SCHEDULED or SLEEP_POWER_OFF as written
+    // by armDeepSleep().  Read and clear it immediately so a later ordinary
+    // boot cannot inherit the flag.
+    uint8_t sleepReason = s_rtcSlept;
     s_rtcSlept = 0;
+    esp_sleep_wakeup_cause_t wakeCause = esp_sleep_get_wakeup_cause();
+    bool wokeFromSleep = (sleepReason != SLEEP_NONE) &&
+                         (wakeCause != ESP_SLEEP_WAKEUP_UNDEFINED);
+
+    if (wakeCause == ESP_SLEEP_WAKEUP_EXT0) {
+        // The waking pad is still configured as an RTC IO.  Re-enable the
+        // pull-up before it is used again.
+        touchIrqPullUp();
+        s_swallowTouch = true;   // the waking finger is not a UI tap
+    }
+    s_pwrOffWake = wokeFromSleep && sleepReason == SLEEP_POWER_OFF;
 
     pinMode(LED_R, OUTPUT); pinMode(LED_G, OUTPUT); pinMode(LED_B, OUTPUT);
     ledSet(false, false, false);
@@ -1027,7 +1104,7 @@ void setup() {
     applyRotation();   // re-apply in case calibration changed it
     touchCalibrate();
 
-    showSplash(wokeFromScheduledSleep ? "Waking up..." : "Starting up...");
+    showSplash(wokeFromSleep ? "Waking up..." : "Starting up...");
     ledSet(false, true, false);
 
     connectWifi();
@@ -1062,22 +1139,23 @@ void setup() {
     // Launch async fetch worker on Core 0
     xTaskCreatePinnedToCore(fetchWorker, "fetch", 24576, nullptr, 1, &s_fetchTask, 0);
 
-    // A scheduled wake has no weather in RAM (statics reset across deep sleep)
+    // A deep-sleep wake has no weather in RAM (statics reset across deep sleep)
     // and the NOW screen only asks for a refresh once it has a timestamp, so
     // kick the first fetch here instead of waiting for the hour scheduler.
-    if (s_wifiOk && wokeFromScheduledSleep) {
+    if (s_wifiOk && wokeFromSleep) {
         s_lastWeatherAttempt = millis();
         triggerFetch(false);
     }
 
     // Kick off background fetches — data screens + weather (worker task = TLS works)
-    // A scheduled wake skips the ten-endpoint prefetch: the active screen's
-    // stale() check fetches weather on its first draw, keeping the boot short.
-    if (wokeFromScheduledSleep) {
-        Serial.printf("[SLEEP] woke from scheduled sleep (cause %d), prefetch skipped\n",
-                      (int)wakeCause);
+    // Any wake from deep sleep (scheduled or PWR OFF) skips the ten-endpoint
+    // prefetch: the active screen's stale() check fetches what it needs on its
+    // first draw, keeping the wake short and cheap.
+    if (wokeFromSleep) {
+        Serial.printf("[SLEEP] woke from deep sleep (reason %u, cause %d), prefetch skipped\n",
+                      (unsigned)sleepReason, (int)wakeCause);
     }
-    if (s_wifiOk && !wokeFromScheduledSleep) {
+    if (s_wifiOk && !wokeFromSleep) {
         s_fetchCmd = FETCH_BOOT_BG;
         xTaskNotifyGive(s_fetchTask);
 
@@ -1408,6 +1486,13 @@ void loop() {
 
     // Touch
     TouchEvent evt = touchPoll();
+    if (s_swallowTouch) {
+        // Drop input until the finger that woke the device is off the glass,
+        // then drop the release event too: it would otherwise land as a tap on
+        // the page that booted underneath it.
+        if (!touchIsHeld()) s_swallowTouch = false;
+        evt = TouchEvent();
+    }
     if (evt.swipe != SwipeDir::None) s_ttCount = 0;   // any swipe breaks a triple-tap sequence
     if (evt.swipe == SwipeDir::Left) {
         gotoScreen(s_screen + 1);
@@ -1570,6 +1655,36 @@ void loop() {
         }
     }
 
+    // ── PWR OFF from the SETTINGS screen ───────────────────────────────────
+    // The tap handler draws "Shutting down..." and sets the flag; the panel and
+    // backlight work happens here, where the shared sleep helper lives.
+    if (screenSettingsPowerOffTapped()) {
+        enterDeepSleep(SLEEP_POWER_OFF, 0);
+    }
+
+    // ── PWR OFF tap-wake housekeeping ──────────────────────────────────────
+    if (s_pwrOffWake) {
+        // A 2 s hold anywhere is the "never mind" gesture: straight back to
+        // sleep, no trip through SETTINGS needed.  There is deliberately no
+        // timed auto-off — once woken, the station stays on until the user
+        // turns it off.
+        if (!s_swallowTouch && touchIsHeld()) {
+            if (s_touchHeldSince == 0) s_touchHeldSince = millis();
+            else if (millis() - s_touchHeldSince >= PWR_SLEEP_HOLD_MS) {
+                Serial.println("[SLEEP] hold after PWR OFF wake — back to sleep");
+                Serial.flush();
+                // Let the finger come off first: entering deep sleep with it
+                // still on the glass re-arms EXT0 on the same contact and wakes
+                // the chip straight back up, which only gets rejected again.
+                unsigned long rel = millis();
+                while (touchIsHeld() && millis() - rel < 3000UL) delay(10);
+                enterDeepSleep(SLEEP_POWER_OFF, 0);
+            }
+        } else {
+            s_touchHeldSince = 0;
+        }
+    }
+
     int slpSecs = screenSettingsGetSleepTimerSecs();
     if (slpSecs > 0 && !g_invert && !s_backlightOff) {
         if (millis() - s_lastTouchMs >= (unsigned long)slpSecs * 1000UL) {
@@ -1624,6 +1739,16 @@ void loop() {
     // 'R' = ready, 'S' = capture, 'X' + line = display alias for the topbar city
     if (Serial.available()) {
         int cmd = Serial.read();
+#ifdef BENCH_PWR_SERIAL
+        // Bench-only build: 'P' enters the same PWR OFF path as the settings
+        // button, so the sleep/wake cycle can be exercised over serial without
+        // a finger on the panel.  Not compiled into release builds.
+        if (cmd == 'P' || cmd == 'p') {
+            Serial.println("[SLEEP] PWR OFF (bench command)");
+            Serial.flush();
+            enterDeepSleep(SLEEP_POWER_OFF, 0);
+        }
+#endif
         if (cmd == 'R' || cmd == 'r') {
             Serial.println("READY");
         }
