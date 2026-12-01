@@ -129,3 +129,93 @@ arguably US water, and neither has been seen in the feed yet. Revisit if a US
 Gulf event ever goes missing. The wall also still clips points outside the SVG
 on narrow/tall stages, so an offshore point can be in the feed and not drawn;
 at wall sizes it lands in the ocean margin, which is acceptable, not fixed.
+
+2026-12-01 — The sleep button wakes again (v1.5.9)
+
+The ask was whether to bring back the PWR OFF button that could be woken by
+tapping the screen, which the user remembered removing "to save battery". It had
+not been removed: screen_settings.cpp still armed EXT0 on GPIO 36 before
+esp_deep_sleep_start(), and v1.5.8 had already fixed the backlight hold that made
+those wakes boot dark. Only the README claimed otherwise. That mattered, because
+the real work turned out to be firmware behaviour, not restoring a deleted
+feature.
+
+The first real bug was in the wake line itself. ESP-IDF's ext0 setup enables the
+RTC input on GPIO 36 but not a pull-up, and the XPT2046's PENIRQ is open-drain,
+so with no external resistor the pad floats — the wake either never fires or
+fires on its own. rtc_gpio_pullup_en() before sleeping (and again on wake) makes
+it deterministic for a few microamps. A six-minute silent watch on the 2USB
+board showed no spurious wakes after that; an earlier "unexplained" wake at 40 s
+turned out to be the user's own tap being rejected by the hold gate.
+
+The first design was hold-to-wake: a 600 ms gate after boot, plus a two-minute
+idle return to sleep as a bag-brush safety net. The user rejected both — one tap
+should mean on, and it should stay on. The final shape is one tap to wake, one
+tap to PWR OFF (the SURE? confirmation is gone; a mistaken power-off now costs
+two seconds, not a trip to the board's reset switch), a 2 s press anywhere to
+send it back to sleep, and no timed auto-off at all. The gate and the timer only
+ever existed to protect against stray contacts, and this device lives on a desk,
+not in a bag.
+
+Under the hood both sleep paths now share enterDeepSleep(), which stamps the
+reason (scheduled or PWR OFF) into RTC memory, sends DISPOFF + SLPIN (0x10) to
+the panel, holds the backlight low, arms EXT0 and starts. On wake setup() reads
+the reason and skips the ten-endpoint boot prefetch, so the last screen is back
+in about two seconds and READY lands ~1 s after the boot banner. The waking
+finger is swallowed before the UI starts so it cannot press a button on the page
+that boots underneath it.
+
+Two traps for next time. Gating the wake measures time after the chip wakes, so
+a "600 ms hold" is really about a second on the clock; and putting the device to
+sleep while a finger is still down re-arms EXT0 on that same contact, waking it
+straight back up — the hold-to-sleep path now waits for the finger to lift.
+Deleting a remote tag also turns its GitHub release into an untagged draft;
+force-pushing the tag ref to a new tag object keeps the release published. That
+one was learned twice.
+
+Verified on the 2USB board: one-tap off, one-tap wake with reason 2 / cause 2
+and prefetch skipped, READY in ~1 s, the 2 s hold returning to sleep, and no
+spontaneous wakes in a silent watch. The 1USB image is published but has never
+been flashed — no 1USB board here. Deep-sleep current is still unmeasured; if a
+meter ever shows more than a milliamp it is the regulator or the UART, not the
+wake pad.
+
+Open threads: no timed auto-off is now a product decision, so a stray bag
+contact would leave the station running until the battery notices. If the device
+ever starts travelling, add an opt-in wake timeout rather than making it the
+default.
+
+2026-12-01 — The quiet sun (v1.6.0)
+
+The SOLAR screen had started fetching on what looked like every redraw. The
+Worker was healthy; Kp was not. The planetary K index was exactly 0, which is
+what a dead-calm geomagnetic field looks like, and the parser had a guard for
+that: `if (kp <= 0.0f) { s_solar = old; return; }`, written when the payload was
+occasionally truncated. A legitimate 0 was therefore indistinguishable from a
+broken payload, and the early return skipped the line that stamps fetchedMs.
+stale() stayed true forever, every redraw queued another fetch, and the
+completion handler's own redraw fed the loop. It only shows up when Kp lands on
+0, which is why the screen had been fine for weeks.
+
+The fix is a sentinel: `doc["kp"] | -1.0f`, where -1 means "no kp field" and 0
+is data. Failed attempts are now spaced by SOLAR_RETRY_MS (60 s); a top-bar tap
+still forces immediately; and solarFetch() logs one line per fetch like the
+other screens.
+
+The same shape existed elsewhere: a draw-driven fetch plus stale() plus a
+completion redraw is self-feeding whenever the cache timer does not advance on
+failure. FIRES, USGS, NEWS and the three MAP feeds got the same 60 s
+since-last-attempt gate. EWS and VOLCANOES were worse — their s_lastAttempt was
+declared and never stamped, so their retry backoff was dead code. OUTAGES
+(attempt-keyed) and WX MAP (explicit 60 s guard) were already correct, and
+weather is scheduler-side with its own cooldown, so neither was touched.
+
+Verified: 150 s on the SOLAR screen with the cache fresh and no fetch activity,
+boot to READY in 1.7 s on the 2USB board. The failure path (60 s cadence after a
+bad response) is code-reviewed but not induced; the user declined a throwaway
+build pointing at a bogus host. 1USB still never bench-tested.
+
+Open threads: the 60 s number is a guess — one shared backoff constant across
+screens would make the intent clearer than eight copies. And any new screen that
+fetches from its draw needs the same attempt-time gate; the pattern is easy to
+copy wrong, which is exactly how this shipped twice.
