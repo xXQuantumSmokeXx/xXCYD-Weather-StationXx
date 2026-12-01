@@ -57,7 +57,11 @@ static String fitText(TFT_eSPI &tft, const char *src, int maxPx) {
 static bool stale() {
     if (!s_fetchedOnce && millis() - s_lastAttempt > NEWS_RETRY_MS) return true;
     if (s_forceRefresh) return true;
-    if (s_fetchedOnce) return millis() - s_fetchedMs > NEWS_CACHE_MS;
+    // A failed refresh must not re-fetch on every redraw.
+    if (s_fetchedOnce) {
+        return (millis() - s_fetchedMs > NEWS_CACHE_MS) &&
+               (millis() - s_lastAttempt > 60000UL);
+    }
     return false;
 }
 

@@ -32,7 +32,9 @@ bool g_ewsPending = false;
 static bool stale() {
     if (!s_fetchedOnce) return millis() - s_lastAttempt > 30000UL;   // retry backoff
     if (s_forceRefresh) return true;
-    return millis() - s_fetchedMs > EWS_CACHE_MS;
+    // A failed refresh must not re-fetch on every redraw.
+    return (millis() - s_fetchedMs > EWS_CACHE_MS) &&
+           (millis() - s_lastAttempt > 60000UL);
 }
 
 static void stampSync() {
@@ -66,6 +68,7 @@ static void fmtCount(int n, char *buf, size_t len) {
 
 // ── Fetch from Quantum-Meteor Worker ────────────────────────────────────────
 bool ewsFetch(bool wifiOk) {
+    s_lastAttempt = millis();
     if (!wifiOk || !WiFi.isConnected()) return false;
 
     Serial.println("[EWS] fetching...");

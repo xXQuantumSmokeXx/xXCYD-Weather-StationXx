@@ -17,6 +17,10 @@
 #include <time.h>
 
 #define SOLAR_CACHE_MS (15UL * 60UL * 1000UL)
+// Minimum gap between attempts while the data is stale.  Without this, a failed
+// fetch leaves stale() true and every redraw (including the one the completion
+// handler requests) fires another request — a hot loop.
+#define SOLAR_RETRY_MS (60UL * 1000UL)
 
 struct SolarState {
     bool valid = false;
@@ -41,6 +45,7 @@ struct SolarState {
 
 static SolarState s_solar;
 static bool s_forceRefresh = false;
+static unsigned long s_lastAttemptMs = 0;   // last fetch attempt, success or not
 bool g_solarPending = false;
 
 static const char *kpCondition(float kp) {
@@ -97,6 +102,7 @@ void solarFetch(bool wifiOk) {
     if (!wifiOk || !WiFi.isConnected()) {
         return;
     }
+    s_lastAttemptMs = millis();
 
     // One request to the Worker replaces five SWPC calls (two of them Range
     // reads against multi-megabyte files) plus the DONKI CME lookup.
@@ -105,18 +111,31 @@ void solarFetch(bool wifiOk) {
     http.begin(client, "http://quantum-meteor.qsmoke.workers.dev/solar");
     http.setTimeout(15000);
     int code = http.GET();
-    if (code != 200) { http.end(); return; }
+    if (code != 200) {
+        http.end();
+        Serial.printf("[SOLAR] http %d\n", code);
+        return;
+    }
 
     StreamString ss;
     http.writeToStream(&ss);
     http.end();
 
     JsonDocument doc;
-    if (deserializeJson(doc, ss.c_str())) return;
+    if (deserializeJson(doc, ss.c_str())) {
+        Serial.println("[SOLAR] json parse failed");
+        return;
+    }
 
-    SolarState old = s_solar;                 // keep the screen alive if the
-    float kp = doc["kp"] | 0.0f;              // payload has no Kp
-    if (kp <= 0.0f) { s_solar = old; return; }
+    // Kp = 0 is a real reading (geomagnetically quiet), not a missing payload.
+    // The old `kp <= 0` guard treated a quiet sun as a failed fetch and never
+    // updated the cache timer, so stale() stayed true and every redraw fired
+    // another request.  Sentinel -1 tells "no kp field" apart from "kp is 0".
+    float kp = doc["kp"] | -1.0f;
+    if (kp < 0.0f) {
+        Serial.println("[SOLAR] payload has no kp");
+        return;                                // retry after SOLAR_RETRY_MS
+    }
 
     s_solar.kp       = kp;
     s_solar.windKms  = doc["wind"] | 0.0f;
@@ -144,6 +163,8 @@ void solarFetch(bool wifiOk) {
     s_solar.fetchedMs = millis();
     s_solar.fetchedOnce = true;
     stampSync();
+    Serial.printf("[SOLAR] kp=%.2f xclass=%s wind=%.0f\n",
+                  s_solar.kp, s_solar.xrayClass, s_solar.windKms);
 }
 
 static void drawSolarContent(TFT_eSPI &tft) {
@@ -294,7 +315,15 @@ void screenSolarDraw(TFT_eSPI &tft, bool wifiOk) {
     drawBottombar(tft, dateStr, 3, 15);
     tft.fillRect(0, CONTENT_Y, SCREEN_W, CONTENT_H, COL_BG);
 
-    bool doFetch = (!s_solar.fetchedOnce || s_forceRefresh || stale()) && wifiOk && !g_solarPending;
+    // Fetch when there is no data, the cache has aged out, or the user tapped
+    // the top bar.  A stale cache plus a failed fetch must not retry on every
+    // redraw, so attempts are at least SOLAR_RETRY_MS apart; a manual refresh
+    // skips the cooldown.
+    bool force = s_forceRefresh;
+    bool due   = force || !s_solar.fetchedOnce || stale();
+    bool cooled = force || s_lastAttemptMs == 0 ||
+                  (millis() - s_lastAttemptMs > SOLAR_RETRY_MS);
+    bool doFetch = due && cooled && wifiOk && !g_solarPending;
     s_forceRefresh = false;
 
     if (doFetch) {
@@ -323,5 +352,6 @@ void screenSolarTap(TFT_eSPI &tft, int16_t x, int16_t y, bool wifiOk) {
     if (y <= TOPBAR_H && wifiOk) {
         s_forceRefresh = true;
         s_solar.fetchedMs = 0;
+        s_lastAttemptMs = 0;
     }
 }

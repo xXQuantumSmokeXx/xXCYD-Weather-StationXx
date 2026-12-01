@@ -64,6 +64,26 @@ Worker — crew news digest (2026-11-17)
       items, verified live after the deploy. No device change, no firmware
       release.
 
+v1.6.0 — The Quiet Sun
+------------------------------
+[x] SOLAR re-fetched on every redraw when Kp was 0 (2026-12-01)
+    - [x] Kp = 0 is a real reading, not a missing payload.  solarFetch()
+      treated kp <= 0 as a bad payload and returned before stamping
+      fetchedMs, so stale() stayed true and every redraw (including the
+      completion handler's own redraw) queued another fetch.
+    - [x] Sentinel -1 for "no kp field"; 0 accepted; SOLAR_RETRY_MS (60 s)
+      cooldown between failed attempts; a top-bar tap still forces
+      immediately.  Confirmed on hardware: 150 s on the SOLAR screen with
+      no fetch activity after the boot prefetch.
+    - [x] Same failed-refresh hot loop on the other draw-driven screens.
+      FIRES, USGS, NEWS and the three MAP feeds now require 60 s since the
+      last attempt before re-fetching an aged cache; EWS and VOLCANOES
+      never stamped attempt times at all and now do.  OUTAGES
+      (attempt-keyed) and WX MAP (explicit 60 s guard) were already
+      correct.
+    - [x] SOLAR logs one line per fetch like the other screens.
+    - Both variants built clean; images attached to the release.
+
 v1.5.9 — Somnus, Interrupted
 ------------------------------
 [x] One-tap PWR OFF, one-tap wake (2026-12-01)

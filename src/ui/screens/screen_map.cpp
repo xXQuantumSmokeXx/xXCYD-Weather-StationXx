@@ -370,17 +370,23 @@ static int16_t to100(float v) {
 static bool mapQStale() {
     if (s_mqForce) return true;
     if (!s_mqFetchedOnce) return millis() - s_mqLastAttempt > 30000UL;
-    return millis() - s_mqFetchedMs > MAPQ_CACHE_MS;
+    // A failed refresh must not re-fetch on every redraw.
+    return (millis() - s_mqFetchedMs > MAPQ_CACHE_MS) &&
+           (millis() - s_mqLastAttempt > 60000UL);
 }
 
 static bool mapGridStale() {
     if (!s_mgFetchedOnce) return millis() - s_mgLastAttempt > 30000UL;
-    return millis() - s_mgFetchedMs > MAPG_CACHE_MS;
+    // A failed refresh must not re-fetch on every redraw.
+    return (millis() - s_mgFetchedMs > MAPG_CACHE_MS) &&
+           (millis() - s_mgLastAttempt > 60000UL);
 }
 
 static bool mapStormsStale() {
     if (!s_msFetchedOnce) return millis() - s_msLastAttempt > 20000UL;
-    return millis() - s_msFetchedMs > MAPS_CACHE_MS;
+    // A failed refresh must not re-fetch on every redraw.
+    return (millis() - s_msFetchedMs > MAPS_CACHE_MS) &&
+           (millis() - s_msLastAttempt > 60000UL);
 }
 
 bool mapQuakesFetch(bool wifiOk) {

@@ -59,7 +59,9 @@ static String fitText(TFT_eSPI &tft, const char *src, int maxPx) {
 static bool stale() {
     if (!s_fetchedOnce) return millis() - s_lastAttempt > 30000UL;   // retry backoff
     if (s_forceRefresh) return true;
-    return millis() - s_fetchedMs > VOLCANO_CACHE_MS;
+    // A failed refresh must not re-fetch on every redraw.
+    return (millis() - s_fetchedMs > VOLCANO_CACHE_MS) &&
+           (millis() - s_lastAttempt > 60000UL);
 }
 
 static void stampSync() {
@@ -140,6 +142,7 @@ static uint16_t colorDot(const char *code) {
 }
 
 bool volcanoesFetch(bool wifiOk) {
+    s_lastAttempt = millis();
     if (!wifiOk || !WiFi.isConnected()) return false;
 
     WiFiClient client;
