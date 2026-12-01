@@ -2,6 +2,8 @@
 
 CYD tactical monitoring station — real-time weather, space weather, solar day almanac, US power outage tracking, volcano activity tracking, wildfire & earthquake tracking, CONUS situational and weather maps, breaking news, Apocalypse Early Warning System (business-jet anomaly detection), customizable display profiles, and Somnus intelligent power management — overnight scheduled deep sleep and a touch-to-wake power-off.
 
+Project notes: [todo.txt](todo.txt) keeps the version checklist; [journal.txt](journal.txt) keeps the reasoning, the traps and what was verified.
+
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-xXSmokeXx-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/xXSmokeXx)
 
 ## Screens
