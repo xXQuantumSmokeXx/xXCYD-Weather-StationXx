@@ -8,11 +8,40 @@ CYD-Weather TODO
       (dict starts at 256); alternative Xweather/Vaisala REST, 15K free calls/mo.
     - Open: the WX MAP bar is four cells (RAIN/TEMP/WIND/SMOKE); a fifth layer
       needs a layout decision or a replacement.
+    - 2026-12-02: keep it a WX MAP layer with no page slot.  No third map and no
+      AQI/lightning merge — AQI is already a WX MAP layer and the two time
+      domains differ (hourly vs seconds).  Five cells at 64 px on WX MAP only.
 
 [ ] 2. Project rename — CYD-Weather-Station → Sentinel (leaning) or TerraSentinel
     - Drop "CYD" for future ports (larger screens, other boards, T-Deck). Both
       names hardware-agnostic, one-word, honest.
     - Do it at v2.0 with the directory/URL change; no page slot.
+
+[ ] 3. AIR page — local AQI + pollutant detail (idea, 2026-12-02)
+    - Keyless data confirmed against Merchantville (39.947, -75.067): Open-Meteo
+      air-quality returns us_aqi 129 (matches the FIRETEAM reading),
+      european_aqi, pm2_5 30.7, pm10 32, ozone 20, no2 40, so2 5.5, co 530,
+      uv_index, dust, aerosol_optical_depth, plus hourly us_aqi for a 24 h
+      trend/peak.  Attribution CC BY 4.0.
+    - Not available keyless here: pollen (Open-Meteo models Europe only, all six
+      species null at this location); sensor.community has 0 sensors within
+      15 km.  pollen.com's private /api endpoint works (index + species, needs a
+      Referer header) but is undocumented and its terms likely forbid reuse —
+      the same class of risk that retired /fireballs.  Optional strip that hides
+      when null, if used at all.  AirNow/OpenAQ/PurpleAir give true local
+      monitor data but need a key (AirNow's is free, email signup).
+    - Daily US AQI aggregates are not supported by the API; compute the 24 h
+      peak from the hourly series instead.
+    - Open: page placement.  End of rotation feels wrong; insert after SOLAR
+      (index 4) or after FIRETEAM.  Any mid-rotation insertion shifts every
+      later index, grows the Settings grid 2x7 -> 2x8 and needs a page_mask_v6 /
+      favourites migration.  Pairing with lightning does not offset that cost
+      because lightning takes no page slot.
+    - Open: the WX MAP's fourth layer is labelled SMOKE but prints the US AQI
+      number per cell — rename it to AIR when this page lands.
+    - Possible design: hero AQI + category + guidance line, six pollutant tiles,
+      24 h AQI bars with the current hour marked and the peak annotated, a
+      UV/AOD/EAQI strip, optional pollen line.
 
 Worker — /fireballs retired (2026-11-14)
 ----------------------------------------
