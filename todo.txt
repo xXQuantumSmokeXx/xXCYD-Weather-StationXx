@@ -18,7 +18,7 @@ CYD-Weather TODO
     - Do it at v2.0 with the directory/URL change; no page slot.
 
 [ ] 3. AIR page — local AQI + pollutant detail (idea, 2026-12-02)
-    - Keyless data confirmed against Merchantville (39.947, -75.067): Open-Meteo
+    - Keyless data confirmed against the home location: Open-Meteo
       air-quality returns us_aqi 129 (matches the FIRETEAM reading),
       european_aqi, pm2_5 30.7, pm10 32, ozone 20, no2 40, so2 5.5, co 530,
       uv_index, dust, aerosol_optical_depth, plus hourly us_aqi for a 24 h
