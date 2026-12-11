@@ -8,6 +8,7 @@
  */
 
 import { countyCentroid, COUNTY_CENTROID_BLOB } from "./county_centroids.js";
+import { cdcUrl, buildVariantPayload, WHO_VARIANT_LISTING } from "./variants.js";
 
 // ── EWS R2 dashboard URL ──────────────────────────────────────────────────
 const EWS_R2 = "https://pub-49bb6a6f314c47be9b481c25e5f6ca9e.r2.dev/dashboard.json";
@@ -34,6 +35,12 @@ export default {
     // GET /outbreaks — WHO Disease Outbreak News, normalised for the crew brains
     if (url.pathname === "/outbreaks") {
       return await serveOutbreaks(url);
+    }
+
+    // GET /variants — US variant share (CDC, empirical 4-week) + WHO variant listing.
+    // Added 2026-12-11; proposal: MayDay-AI proposals/2026-12-11-covid-variants-lane.md
+    if (url.pathname === "/variants") {
+      return await serveVariants();
     }
 
     // GET /grid — US power outages: national + local 24 h trends
@@ -91,7 +98,7 @@ export default {
       return json(404, { error: "not found" });
     }
     return new Response(
-      JSON.stringify({ service: "Quantum-Meteor API", status: "online", endpoints: ["/ews", "/cme", "/volcanoes", "/outbreaks", "/grid", "/gridmap", "/storms", "/wxmap", "/news", "/solar", "/quakes", "/fire", "/geo"] }),
+      JSON.stringify({ service: "Quantum-Meteor API", status: "online", endpoints: ["/ews", "/cme", "/volcanoes", "/outbreaks", "/variants", "/grid", "/gridmap", "/storms", "/wxmap", "/news", "/solar", "/quakes", "/fire", "/geo"] }),
       { headers: { "Content-Type": "application/json" } }
     );
   },
@@ -287,6 +294,54 @@ async function tryDonkiPrimary() {
   } catch (e) {
     console.log(`DONKI: ${e.message}`);
     return null;
+  }
+}
+
+// ── /variants — CDC US variant share + WHO variant listing ────────────────
+// Same cache pattern as /outbreaks: fresh 30 min, stale 24 h, a stale answer is
+// marked stale in the body. Parsing lives in variants.js (tested there).
+async function serveVariants() {
+  const cache = caches.default;
+  const CACHE_KEY = "https://qsmoke-cache/variants-v1";
+  const STALE_KEY = "https://qsmoke-cache/variants-v1-stale";
+
+  const fresh = await cache.match(CACHE_KEY);
+  if (fresh) return fresh;
+
+  try {
+    const fetchedAt = new Date().toISOString();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
+    const resp = await fetch(cdcUrl(), {
+      headers: { "User-Agent": "Quantum-Meteor/1.0" },
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+    if (!resp.ok) throw new Error(`CDC variant dataset returned ${resp.status}`);
+
+    const rows = await resp.json();
+    const payload = buildVariantPayload(rows, WHO_VARIANT_LISTING, fetchedAt);
+    if (!payload) throw new Error("No CDC variant rows parsed — upstream shape may have changed");
+
+    const out = json(200, payload);
+    out.headers.set("Cache-Control", "s-maxage=1800");
+    await cache.put(CACHE_KEY, out.clone());
+
+    const stale = json(200, { ...payload, stale: true });
+    stale.headers.set("Cache-Control", "s-maxage=86400");
+    await cache.put(STALE_KEY, stale);
+    return out;
+  } catch (e) {
+    console.log(`CDC variants: ${e.message}`);
+    const stale = await cache.match(STALE_KEY);
+    if (stale) return stale;
+    return json(502, {
+      error: e.message,
+      source: "CDC variant proportions",
+      who: WHO_VARIANT_LISTING,
+      usa_latest: [],
+      pj21_series: [],
+    });
   }
 }
 
