@@ -1592,10 +1592,13 @@ async function wfigsRows(where, orderBy, count) {
         pc: a.PercentContained || 0,
         t: a.FireDiscoveryDateTime || 0,
         id: a.IrwinID || "",
-        la: Number.isFinite(a.InitialLatitude) ? a.InitialLatitude
-            : Number.isFinite(g.y) ? g.y : null,
-        lo: Number.isFinite(a.InitialLongitude) ? a.InitialLongitude
-            : Number.isFinite(g.x) ? g.x : null,
+        // Geometry first: WFIGS's InitialLatitude/InitialLongitude attributes
+        // are sometimes wrong (Wild River, NH arrived with lo = -la, 2026-11-16)
+        // while the point geometry is correct. Attributes are the fallback.
+        la: Number.isFinite(g.y) ? g.y
+            : Number.isFinite(a.InitialLatitude) ? a.InitialLatitude : null,
+        lo: Number.isFinite(g.x) ? g.x
+            : Number.isFinite(a.InitialLongitude) ? a.InitialLongitude : null,
       };
     });
   } catch (e) {
