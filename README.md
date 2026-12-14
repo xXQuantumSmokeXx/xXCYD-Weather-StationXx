@@ -113,7 +113,7 @@ CYD tactical monitoring station — real-time weather, space weather, solar day 
 - Breaking news from r/news — crime, disasters, major incidents. Strictly moderated (no fluff, no opinion).
 - Two-line headline format with word-boundary wrapping for readability
 - Sorted newest-first by date
-- Vertical swipe scrolling — up to 16 headlines, swipe up/down to page through all entries
+- Vertical swipe scrolling — up to 24 headlines, swipe up/down to page through all entries
 - Tap title bar to force a data re-fetch; scroll position resets to top on refresh
 - No API key required
 
