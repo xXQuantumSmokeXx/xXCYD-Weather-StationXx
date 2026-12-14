@@ -169,6 +169,7 @@ bool firesFetch(bool wifiOk) {
     if (deserializeJson(doc, ss.c_str())) return false;
     JsonArray arr = doc["items"].as<JsonArray>();
     if (arr.isNull()) return false;
+    Serial.printf("[FIRE] payload %u bytes, %u items\n", (unsigned)ss.length(), (unsigned)arr.size());
 
     int count = 0;
     for (JsonObject it : arr) {

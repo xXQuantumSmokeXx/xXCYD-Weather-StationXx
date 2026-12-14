@@ -291,8 +291,10 @@ static bool placeWithNudge(int &x, int &y, int minD) {
 }
 
 // ── Layer bar ───────────────────────────────────────────────────────────────
-// Borderless black cells: the text always stays theme-colored; the icon is
-// semantic when the layer is on and dim when it is off.  kind: 0 fire,
+// Borderless black cells. When a layer is on, the icon takes its semantic
+// colour and the cell shows its count. When it is off the whole cell goes dim
+// and the count becomes a dash — "layer disabled" used to be indistinguishable
+// from "no data arrived", which cost a debugging session.  kind: 0 fire,
 // 1 quake, 2 grid, 3 storm — each icon matches the marker it stands for.
 static void drawLegendCell(TFT_eSPI &tft, int idx, const char *label,
                            const char *count, bool on, int kind) {
@@ -300,12 +302,14 @@ static void drawLegendCell(TFT_eSPI &tft, int idx, const char *label,
     tft.fillRect(x, LEGEND_Y, LEGEND_CELL, LEGEND_H, COL_BG);
 
     char buf[16];
-    snprintf(buf, sizeof(buf), "%s %s", label, count);
+    if (on) snprintf(buf, sizeof(buf), "%s %s", label, count);
+    else    snprintf(buf, sizeof(buf), "%s -", label);
     tft.setTextFont(FONT_SM);
     int total = LEGEND_ICON + LEGEND_GAP + tft.textWidth(buf);
     int bx = x + (LEGEND_CELL - total) / 2;      // evenly spaced within the cell
     int cy = LEGEND_Y + LEGEND_H / 2;
 
+    uint16_t textCol = on ? g_themeColor : COL_DIM;
     uint16_t iconCol = !on ? COL_DIM
                     : kind == 0 ? MAP_COL_FIRE
                     : kind == 1 ? MAP_COL_QUAKE
@@ -320,7 +324,7 @@ static void drawLegendCell(TFT_eSPI &tft, int idx, const char *label,
                                   iconCol); break;
     }
 
-    tft.setTextColor(g_themeColor, COL_BG);
+    tft.setTextColor(textCol, COL_BG);
     tft.setCursor(bx + LEGEND_ICON + LEGEND_GAP, LEGEND_Y + (LEGEND_H - 8) / 2);
     tft.print(buf);
 }
