@@ -8,7 +8,7 @@ CYD tactical monitoring station — real-time weather, space weather, solar day 
 
 | | | |
 |---|---|---|
-| ![SPLASH](ScreenShots/SPLASH.png?v=3) | ![NOW](ScreenShots/NOW.png?v=3) | ![HOURLY](ScreenShots/HOURLY.png?v=3) |
+| ![SPLASH](ScreenShots/BOOT.png) | ![NOW](ScreenShots/NOW.png?v=3) | ![HOURLY](ScreenShots/HOURLY.png?v=3) |
 | ![5-DAY](ScreenShots/5-DAY.png?v=3) | ![SOLAR](ScreenShots/SOLAR.png?v=3) | ![FIRETEAM](ScreenShots/FIRETEAM.png?v=3) |
 | ![AEWS](ScreenShots/AEWS.png?v=3) | ![FIRES](ScreenShots/FIRES.png?v=3) | ![USGS](ScreenShots/USGS.png?v=3) |
 | ![OUTAGES](ScreenShots/OUTAGES.png?v=3) | ![VOLCANOES](ScreenShots/VOLCANOES.png?v=3) | ![NEWS](ScreenShots/NEWS.png?v=3) |
@@ -253,4 +253,3 @@ Check out my other project: [xXCYD-PokerXx](https://github.com/xXQuantumSmokeXx/
 Built by xXQuantum-SmokeXx, with development assistance from Codex & Claude Code.
 
 UI design ported from the "QuantumSix" "VR project", originally developed in collaboration with "Six" & "Nova"...
-
