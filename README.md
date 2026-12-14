@@ -14,6 +14,15 @@ CYD tactical monitoring station — real-time weather, space weather, solar day 
 | ![OUTAGES](ScreenShots/v1.6.1/OUTAGES.png) | ![VOLCANOES](ScreenShots/v1.6.1/VOLCANOES.png) | ![NEWS](ScreenShots/v1.6.1/NEWS.png) |
 | ![ALMANAC](ScreenShots/v1.6.1/ALMANAC.png) | ![MAP](ScreenShots/v1.6.1/MAP.png) | ![SETTINGS](ScreenShots/v1.6.1/SETTINGS.png) |
 
+<!--
+Screenshots: captures live in ScreenShots/<version>/ one folder per release.
+GitHub's image proxy caches by file path and ignores ?v= query strings, so an
+image edited in place will keep rendering the old bytes - publish a new path
+instead. Frame dumps are RGB332 (blue has 4 levels), so dim cyan reads green;
+scripts/fix_capture_hue.py repairs that, and scripts/capture-cyd.ps1 does the
+serial capture when pyserial is unavailable.
+-->
+
 ### Features
 
 **NOW screen:**
