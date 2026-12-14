@@ -78,7 +78,14 @@ static String fitText(TFT_eSPI &tft, const char *src, int maxPx) {
 }
 
 static bool stale() {
-    if (!s_fetchedOnce) return millis() - s_lastAttempt > 30000UL;   // retry backoff
+    // First load: go almost immediately. The old 30 s floor meant a board that
+    // booted straight onto MAP (or this page) drew an empty list and then sat
+    // there - no fetch in flight, nothing to trigger a repaint. Once an attempt
+    // has failed, fall back to the old 30 s backoff.
+    if (!s_fetchedOnce) {
+        if (s_lastAttempt == 0) return millis() > 3000UL;
+        return millis() - s_lastAttempt > 30000UL;
+    }
     if (s_forceRefresh) return true;
     // A failed refresh must not re-fetch on every redraw.
     return (millis() - s_fetchedMs > FIRE_CACHE_MS) &&
