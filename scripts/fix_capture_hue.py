@@ -35,7 +35,11 @@ def phase1(im):
             if r <= 8 and g > 8 and 0 < b < g:
                 px[x, y] = (r, g, g)          # dim cyan: blue lagging
                 changed += 1
-            elif (abs(r - g) <= 20 and b < min(r, g) and max(r, g) > 20):
+            # A grey keeps a *proportional* amount of blue: (109,109,85) is a
+            # grey whose blue lagged, while (255,255,0) is saturated yellow and
+            # must not be touched. Require blue to be at least 60 % of the level.
+            elif (abs(r - g) <= 20 and b < min(r, g) and max(r, g) > 20
+                  and b >= 0.6 * min(r, g)):
                 px[x, y] = (r, g, min(r, g))  # neutral grey: blue lagging
                 changed += 1
     return changed
