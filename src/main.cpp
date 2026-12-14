@@ -44,8 +44,6 @@ static TFT_eSPI tft;
 static TFT_eSprite *s_capSpr = nullptr;
 static bool         s_capReady = false;
 
-bool g_spriteCapture = false;
-
 
 // ── App state ─────────────────────────────────────────────────────────────
 static int           s_screen         = 0;
@@ -754,7 +752,12 @@ static void redrawTo(TFT_eSPI &target) {
 }
 
 static void redraw() {
+    // One SPI transaction for the whole frame. Without this every primitive is
+    // its own transaction with CS flapping in between, which both slows the
+    // frame down and exposes the clear-then-draw pass on a page change.
+    tft.startWrite();
     redrawTo(tft);
+    tft.endWrite();
     s_needsRedraw = false;
 }
 
@@ -1221,6 +1224,26 @@ void loop() {
         if (!connected && millis() - lastWifiRetry > 15000) {
             lastWifiRetry = millis();
             WiFi.reconnect();
+        }
+    }
+
+    // Late-link recovery. setup() is the only place that fetches the location
+    // and starts NTP, and it only does so if WiFi associated within its 12 s
+    // window. When it does not, the device used to sit on "No weather data" for
+    // ever: the NOW screen only asks for weather once it has a location and a
+    // timestamp, and neither was ever fetched. Catch up once, when the link
+    // appears — g_location.valid is the tell, because boot's ensureLocation()
+    // always leaves it set.
+    static bool s_lateWifiRecovered = false;
+    if (s_wifiOk && !s_lateWifiRecovered) {
+        s_lateWifiRecovered = true;
+        if (!g_location.valid) {
+            Serial.println("[WIFI] link came up after boot - catching up location/time");
+            locationLoad();
+            if (!g_location.valid) locationFetch();
+            ensureLocation();
+            timeSyncInit(g_location.valid ? g_location.utcOffset : 0);
+            if (!workerBusy()) triggerFetch(true);
         }
     }
 
@@ -1874,6 +1897,7 @@ void loop() {
     // Skip redraw while worker writes data globals on Core 0, and while the
     // panel is blanked — backlightWake() queues a fresh frame.
     if (!s_backlightOff && s_needsRedraw && !workerBusy()) redraw();
+
     // Touch polling has to keep running to see the wake tap, but 20 Hz is
     // plenty while there is nothing on screen to respond to.
     delay(s_backlightOff ? 50 : 20);

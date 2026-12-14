@@ -147,18 +147,12 @@ void screenEwsDraw(TFT_eSPI &tft, bool wifiOk) {
     }
 
     if (!s_fetchedOnce && g_ewsPending) {
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(62, 108);
-        tft.print("Fetching AEWS data...");
+        bodyTextCenter(tft, "Fetching AEWS data...", SCREEN_W / 2, 108, g_themeColor);
         return;
     }
 
     if (!s_fetchedOnce && !wifiOk) {
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(98, 104);
-        tft.print("AEWS offline");
+        bodyTextCenter(tft, "AEWS offline", SCREEN_W / 2, 104, g_themeColor);
         return;
     }
 
@@ -168,64 +162,44 @@ void screenEwsDraw(TFT_eSPI &tft, bool wifiOk) {
     uint16_t lc = levelColor(s_level);
 
     // Subtitle
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(g_themeColor, COL_BG);
     const char *sub = "APOCALYPSE EARLY WARNING SYSTEM";
-    int sw = tft.textWidth(sub);
-    tft.setCursor(cx - sw / 2, y);
-    tft.print(sub);
+    smallTextCenter(tft, sub, cx, y, g_themeColor);
 
     // ── Big level number ──────────────────────────────────────────────────
     y += 14;
-    tft.setTextFont(FONT_NUM);
-    tft.setTextColor(lc, COL_BG);
     char lvl[4]; snprintf(lvl, sizeof(lvl), "%d", s_level);
+    heroNumBegin(tft, lc, COL_BG);
     int lw = tft.textWidth(lvl);
-    tft.setCursor(cx - lw / 2, y);
-    tft.print(lvl);
+    heroNumDraw(tft, lvl, cx - lw / 2, y, lc, COL_BG, COL_THEME_DIM);
+    heroNumEnd(tft);
 
     // "/5" alongside
-    tft.setTextFont(FONT_LG);
-    tft.setTextColor(lc, COL_BG);
-    tft.setCursor(cx + lw / 2 + 6, y + 18);
-    tft.print("/5");
+    bodyLarge(tft, "/5", cx + lw / 2 + 6, y + 18, lc);
 
     // ── Alert status word ─────────────────────────────────────────────────
     y += 52;
-    tft.setTextFont(FONT_LG);
-    tft.setTextColor(lc, COL_BG);
-    int aw = tft.textWidth(s_alert);
-    tft.setCursor(cx - aw / 2, y);
-    tft.print(s_alert);
+    bodyLargeCenter(tft, s_alert, cx, y, lc);
 
     // ── Z-score ───────────────────────────────────────────────────────────
-    y += 28;
-    tft.setTextFont(FONT_MD);
-    tft.setTextColor(COL_WHITE, COL_BG);
+    // 31 px clears the 26 px status word above (its ink hangs 4 px below the
+    // cursor); the divider below gives the 3 px back so the stats do not move.
+    y += 31;
     char zbuf[16];
     snprintf(zbuf, sizeof(zbuf), "%+.2f z", (double)s_zScore);
-    int zw = tft.textWidth(zbuf);
-    tft.setCursor(cx - zw / 2, y);
-    tft.print(zbuf);
+    bodyTextCenter(tft, zbuf, cx, y, COL_WHITE);
 
     // ── Divider ───────────────────────────────────────────────────────────
-    y += 20;
-    tft.drawFastHLine(20, y, SCREEN_W - 40, COL_DIM);
+    y += 17;
+    tft.drawFastHLine(20, y, SCREEN_W - 40, COL_THEME_DIM);
 
     // ── Stats (two rows, two columns) ────────────────────────────────────
     y += 8;
     const int col1x = 16;
     const int col2x = 168;
-    tft.setTextFont(FONT_MD);
 
     auto drawStatRow = [&](int x, const char *label, const char *value, uint16_t vcol) {
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(x, y);
-        tft.print(label);
-        tft.setTextColor(vcol, COL_BG);
-        int lw2 = tft.textWidth(label);
-        tft.setCursor(x + lw2 + 6, y);
-        tft.print(value);
+        int lw2 = bodyText(tft, label, x, y, g_themeColor);
+        bodyText(tft, value, x + lw2 + 6, y, vcol);
     };
 
     char buf[16];
@@ -249,17 +223,17 @@ void screenEwsDraw(TFT_eSPI &tft, bool wifiOk) {
 
     // ── Bottom: update info ───────────────────────────────────────────────
     y += 24;
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(g_themeColor, COL_BG);
-    tft.setCursor(16, y);
-    tft.print("Updated ");
-    tft.print(s_updated);
-    tft.print("  •  ADS-B Exchange");
+    char upd[64];
+    snprintf(upd, sizeof(upd), "Updated %s", s_updated);
+    smallText(tft, upd, 16, y, g_themeColor);
 
-    // Sync timestamp right-aligned
-    sw = tft.textWidth(s_sync);
-    tft.setCursor(SCREEN_W - sw - 10, y);
-    tft.print(s_sync);
+    // Credit under the right-hand stat column (Deviation). No second timestamp:
+    // at 8 px there is no room for it beside the credit, and it duplicated the
+    // "Updated" clock anyway.
+    smallText(tft, "ADS-B Exchange", col2x, y, g_themeColor);
+    // Worker sync time, bare and right-aligned: fits in the space after the
+    // credit (a "SYNC " prefix does not).
+    smallText(tft, s_sync, SCREEN_W - 10 - smallWidth(tft, s_sync), y, g_themeColor);
 }
 
 // ── Tap — force refresh ──────────────────────────────────────────────────────

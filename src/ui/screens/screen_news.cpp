@@ -16,8 +16,10 @@
 
 #define NEWS_CACHE_MS (15UL * 60UL * 1000UL)  // 15 min refresh interval
 #define NEWS_RETRY_MS (30UL * 1000UL)
-#define NEWS_MAX 16
-#define NEWS_ROW_H 24
+#define NEWS_MAX 24
+// 30 px per item: the anti-aliased body face needs a taller two-line pitch than
+// the bitmap font did (12 px between baselines overlapped its descenders).
+
 
 // r/news — breaking US/world incidents, crime, disasters. Strictly moderated (no fluff).
 #define NEWS_URL "http://quantum-meteor.qsmoke.workers.dev/news"
@@ -178,55 +180,68 @@ static void splitTitle(TFT_eSPI &tft, const char *title, int maxPx, String &line
 }
 
 // ── Draw ───────────────────────────────────────────────────────────────
+// Static two-line headlines. A scrolling band was tried and removed: on this
+// panel every repaint tears, so moving text looked worse than wrapped text and
+// only some rows moved at once.
+#define NEWS_MARGIN     8
+#define NEWS_LINE_W     (SCREEN_W - NEWS_MARGIN * 2)
+#define NEWS_HEADER_H   22
+#define NEWS_ROW_H      22
+
 static void drawNewsList(TFT_eSPI &tft) {
-    const int MARGIN = 8;
-    const int LINE_W = SCREEN_W - MARGIN * 2;
-    const int HEADER_H = 22;
+    char hdr[32];
+    snprintf(hdr, sizeof(hdr), "BREAKING NEWS %d", s_count);
+    smallText(tft, hdr, NEWS_MARGIN, CONTENT_Y + 7, COL_WHITE);
+    smallText(tft, s_sync, SCREEN_W - 6 - smallWidth(tft, s_sync), CONTENT_Y + 7, COL_WHITE);
+    tft.drawFastHLine(NEWS_MARGIN, CONTENT_Y + NEWS_HEADER_H - 4, SCREEN_W - NEWS_MARGIN * 2,
+                      g_themeColor);
 
+    // FIRES-style list: rows start right under the header rule and run down,
+    // instead of the block being centred in the content area.
+    int top    = CONTENT_Y + NEWS_HEADER_H + 1;
+    int bottom = SCREEN_H - BOTBAR_H;
+    int y      = top;
+
+    // Same 8 px bitmap face as the FIRES list.
     tft.setTextFont(FONT_SM);
+    tft.setTextColor(g_themeColor, COL_BG);
 
-    tft.setTextColor(COL_WHITE, COL_BG);
-    tft.setCursor(MARGIN, CONTENT_Y + 7);
-    tft.print("BREAKING NEWS");
-    int sw = tft.textWidth(s_sync);
-    tft.setCursor(SCREEN_W - sw - 6, CONTENT_Y + 7);
-    tft.print(s_sync);
-    tft.drawFastHLine(8, CONTENT_Y + HEADER_H - 4, SCREEN_W - 16, g_themeColor);
-
-    int curY = CONTENT_Y + HEADER_H;
-    int bottomY = SCREEN_H - BOTBAR_H;
-
+    // Pass 1: fit the list, then share any leftover height between the gaps so
+    // the last headline reaches the bottom bar instead of leaving a dead strip.
+    int avail = bottom - top;
+    int total = 0, count = 0;
     for (int i = s_scrollOff; i < s_count; i++) {
-        if (curY + NEWS_ROW_H > bottomY) break;
-
-        int dateW = tft.textWidth(s_items[i].when);
-        int dateX = SCREEN_W - MARGIN - dateW;
-        String l1, l2;
-        splitTitle(tft, s_items[i].title, LINE_W, l1, l2);
-
-        if (l2.length() == 0) {
-            // Single line — truncate to leave room for date
-            String title = fitText(tft, s_items[i].title, dateX - MARGIN - 6);
-            tft.setTextColor(g_themeColor, COL_BG);
-            tft.setCursor(MARGIN, curY + 2);
-            tft.print(title);
-            tft.setCursor(dateX, curY + 2);
-            tft.print(s_items[i].when);
-        } else {
-            int l2w = tft.textWidth(l2);
-            int l2max = LINE_W - dateW - 6;
-            if (l2w > l2max) l2 = fitText(tft, l2.c_str(), l2max);
-            tft.setTextColor(g_themeColor, COL_BG);
-            tft.setCursor(MARGIN, curY + 1);
-            tft.print(l1);
-            tft.setCursor(MARGIN, curY + 13);
-            tft.print(l2);
-            tft.setCursor(SCREEN_W - MARGIN - dateW, curY + 13);
-            tft.print(s_items[i].when);
-        }
-        curY += NEWS_ROW_H;
+        String t1, t2;
+        splitTitle(tft, s_items[i].title, NEWS_LINE_W, t1, t2);
+        int rowH = t2.length() ? NEWS_ROW_H : NEWS_ROW_H - 9;
+        if (total + rowH > avail) break;
+        total += rowH;
+        count++;
+    }
+    int gap = 0;
+    if (count > 1) {
+        gap = (avail - total) / (count - 1);
+        if (gap > 8) gap = 8;
+        if (gap < 0) gap = 0;
     }
 
+    for (int i = s_scrollOff; i < s_scrollOff + count; i++) {
+        String l1, l2;
+        splitTitle(tft, s_items[i].title, NEWS_LINE_W, l1, l2);
+        int rowH = l2.length() ? NEWS_ROW_H : NEWS_ROW_H - 9;
+        if (l2.length() == 0) {
+            tft.setCursor(NEWS_MARGIN, y + 1);
+            tft.print(l1);
+        } else {
+            int l2w = tft.textWidth(l2);
+            if (l2w > NEWS_LINE_W) l2 = fitText(tft, l2.c_str(), NEWS_LINE_W);
+            tft.setCursor(NEWS_MARGIN, y + 1);
+            tft.print(l1);
+            tft.setCursor(NEWS_MARGIN, y + 11);
+            tft.print(l2);
+        }
+        y += rowH + gap;
+    }
 }
 
 void screenNewsDraw(TFT_eSPI &tft, bool wifiOk) {
@@ -246,16 +261,10 @@ void screenNewsDraw(TFT_eSPI &tft, bool wifiOk) {
     if (s_count > 0) {
         drawNewsList(tft);
     } else if (g_newsPending) {
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(82, 108);
-        tft.print("Fetching news...");
+        bodyTextCenter(tft, "Fetching news...", SCREEN_W / 2, 108, g_themeColor);
     } else {
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(wifiOk ? 58 : 92, 104);
-        const char *msg = wifiOk ? "No news data" : "News offline";
-        tft.print(msg);
+        bodyTextCenter(tft, wifiOk ? "No news data" : "News offline",
+                       SCREEN_W / 2, 104, g_themeColor);
     }
 }
 

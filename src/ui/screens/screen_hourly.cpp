@@ -34,10 +34,7 @@ void screenHourlyDraw(TFT_eSPI &tft, bool wifiOk) {
     tft.fillRect(0, CONTENT_Y, SCREEN_W, CONTENT_H, COL_BG);
 
     if (!g_current.valid) {
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(60, 110);
-        tft.print("No weather data");
+        bodyTextCenter(tft, "No weather data", SCREEN_W / 2, 110, g_themeColor);
         return;
     }
 
@@ -62,36 +59,30 @@ void screenHourlyDraw(TFT_eSPI &tft, bool wifiOk) {
         const char *ap = (g_hourly[i].hour < 12) ? "a" : "p";
         char buf[12];
         snprintf(buf, sizeof(buf), "%d%s", h, ap);
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(COL_WHITE, COL_BG);
-        int tw = tft.textWidth(buf);
-        tft.setCursor(cx - tw / 2, y + OFF_HOUR);
-        tft.print(buf);
+        bodyTextCenter(tft, buf, cx, y + OFF_HOUR, COL_WHITE);
 
         // ── Icon ──────────────────────────────────────────────────────────
         drawWmoIcon(tft, g_hourly[i].weather_code, cx, y + OFF_ICON, ICON_R, g_themeColor);
 
         // ── Temperature ───────────────────────────────────────────────────
-        snprintf(buf, sizeof(buf), "%d\xB0", (int)roundf(g_hourly[i].temp));
-        tft.setTextFont(FONT_LG);
-        tft.setTextColor(COL_WHITE, COL_BG);
-        tw = tft.textWidth(buf);
-        tft.setCursor(cx - tw / 2, y + OFF_TEMP);
-        tft.print(buf);
+        snprintf(buf, sizeof(buf), "%d", (int)roundf(g_hourly[i].temp));
+        drawMidNumUnit(tft, buf, true, cx, y + OFF_TEMP, COL_WHITE, COL_BG);
 
         // ── Wind ──────────────────────────────────────────────────────────
         snprintf(buf, sizeof(buf), "%dmph", (int)roundf(g_hourly[i].wind_speed));
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(COL_WIND, COL_BG);
-        tw = tft.textWidth(buf);
-        tft.setCursor(cx - tw / 2, y + OFF_WIND);
-        tft.print(buf);
+        {
+            const int gw = 9, ggap = 4;
+            int ww = bodyWidth(tft, buf);
+            int wx = cx - (gw + ggap + ww) / 2;
+            drawWindGlyph(tft, wx, y + OFF_WIND + 8, gw, g_themeColor);
+            bodyText(tft, buf, wx + gw + ggap, y + OFF_WIND, COL_WIND);
+        }
 
         if (col < COLS - 1)
-            tft.drawFastVLine(x + COL_W - 1, y, ROW_H, COL_DIM);
+            tft.drawFastVLine(x + COL_W - 1, y, ROW_H, COL_THEME_DIM);
     }
 
-    tft.drawFastHLine(0, CONTENT_Y + ROW_H, SCREEN_W, COL_DIM);
+    tft.drawFastHLine(0, CONTENT_Y + ROW_H, SCREEN_W, COL_THEME_DIM);
 }
 
 bool screenHourlyTap(int16_t x, int16_t y) { return false; }

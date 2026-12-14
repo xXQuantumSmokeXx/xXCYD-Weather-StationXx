@@ -171,23 +171,16 @@ static void drawSolarContent(TFT_eSPI &tft) {
     uint16_t kc = kpColor(s_solar.kp);
     char buf[32];
 
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(g_themeColor, COL_BG);
-    tft.setCursor(8, CONTENT_Y + 6);
-    tft.print("Kp INDEX");
+    smallText(tft, "Kp INDEX", 8, CONTENT_Y + 6, g_themeColor);
 
     snprintf(buf, sizeof(buf), "%.1f", s_solar.kp);
-    tft.setTextFont(FONT_NUM);
-    tft.setTextColor(kc, COL_BG);
-    tft.setCursor(8, CONTENT_Y + 18);
-    tft.print(buf);
+    heroNumBegin(tft, kc, COL_BG);
+    heroNumDraw(tft, buf, 8, CONTENT_Y + 18, kc, COL_BG, COL_THEME_DIM);
+    heroNumEnd(tft);
 
-    tft.setTextFont(FONT_MD);
-    tft.setTextColor(kc, COL_BG);
-    tft.setCursor(8, CONTENT_Y + 74);
-    tft.print(kpCondition(s_solar.kp));
+    bodyText(tft, kpCondition(s_solar.kp), 8, CONTENT_Y + 74, kc);
 
-    tft.drawFastVLine(112, CONTENT_Y + 4, 82, g_themeColor);
+    tft.drawFastVLine(112, CONTENT_Y + 4, 88, g_themeColor);
 
     struct Stat { const char *label; char value[18]; uint16_t color; } stats[6];
     snprintf(stats[0].value, sizeof(stats[0].value), "%.0f km/s", s_solar.windKms);
@@ -208,31 +201,21 @@ static void drawSolarContent(TFT_eSPI &tft) {
         int col = i / 3;
         int row = i % 3;
         int x = col == 0 ? 124 : 196;
-        int y = CONTENT_Y + 8 + row * 25;
-        tft.setTextFont(FONT_SM);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(x, y);
-        tft.print(stats[i].label);
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(stats[i].color, COL_BG);
-        tft.setCursor(x, y + 9);
-        tft.print(stats[i].value);
+        // 30 px rows starting 10 px down: the block then ends level with the
+        // bottom of the divider instead of leaving a gap above the chart rule.
+        int y = CONTENT_Y + 10 + row * 30;
+        smallText(tft, stats[i].label, x, y, g_themeColor);
+        bodyText(tft, stats[i].value, x, y + 9, stats[i].color);
     }
 
     // 3rd column — BT, TEMP, AURORA (labels FONT_SM, values FONT_MD)
-    int ax = 252, ay = CONTENT_Y + 8;
+    int ax = 252, ay = CONTENT_Y + 10;
 
     // BT — row 0
     char btBuf[12];
     snprintf(btBuf, sizeof(btBuf), "%.1f nT", s_solar.bt);
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(g_themeColor, COL_BG);
-    tft.setCursor(ax, ay);
-    tft.print("BT");
-    tft.setTextFont(FONT_MD);
-    tft.setTextColor(COL_WHITE, COL_BG);
-    tft.setCursor(ax, ay + 9);
-    tft.print(btBuf);
+    smallText(tft, "BT", ax, ay, g_themeColor);
+    bodyText(tft, btBuf, ax, ay + 9, COL_WHITE);
 
     // TEMP — row 1
     char tempBuf[12];
@@ -244,14 +227,8 @@ static void drawSolarContent(TFT_eSPI &tft) {
         snprintf(tempBuf, sizeof(tempBuf), "%.0f K", s_solar.solarTemp);
     else
         snprintf(tempBuf, sizeof(tempBuf), "N/A");
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(g_themeColor, COL_BG);
-    tft.setCursor(ax, ay + 25);
-    tft.print("TEMP");
-    tft.setTextFont(FONT_MD);
-    tft.setTextColor(COL_WHITE, COL_BG);
-    tft.setCursor(ax, ay + 25 + 9);
-    tft.print(tempBuf);
+    smallText(tft, "TEMP", ax, ay + 30, g_themeColor);
+    bodyText(tft, tempBuf, ax, ay + 30 + 9, COL_WHITE);
 
     // AURORA — row 2 (bottom)
     const char *al = auroraLabel(s_solar.kp);
@@ -260,51 +237,59 @@ static void drawSolarContent(TFT_eSPI &tft) {
     else if (s_solar.kp < 7)  ac = COL_AMBER;
     else if (s_solar.kp < 8)  ac = COL_WHITE;
     else                      ac = COL_RED;
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(g_themeColor, COL_BG);
-    tft.setCursor(ax, ay + 50);
-    tft.print("AURORA");
-    tft.setTextFont(FONT_MD);
-    tft.setTextColor(ac, COL_BG);
-    tft.setCursor(ax, ay + 50 + 9);
-    tft.print(al);
+    smallText(tft, "AURORA", ax, ay + 60, g_themeColor);
+    bodyText(tft, al, ax, ay + 60 + 9, ac);
 
     int chartY = CONTENT_Y + 104;
     tft.drawFastHLine(0, chartY - 2, SCREEN_W, g_themeColor);
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(g_themeColor, COL_BG);
-    tft.setCursor(8, chartY + 1);
-    tft.print("24H Kp HISTORY");
+    smallText(tft, "24H Kp HISTORY", 8, chartY + 1, g_themeColor);
 
     // Last successful fetch, right-aligned on the same row — the only free
     // strip on this page (the bars start at chartY + 17).  Same colour as the
     // label: COL_DIM was too faint to spot on the panel.
     char stamp[24];
     snprintf(stamp, sizeof(stamp), "SYNC %s", s_solar.sync);
-    tft.setTextColor(g_themeColor, COL_BG);
-    int sw = tft.textWidth(stamp);
-    tft.setCursor(SCREEN_W - 8 - sw, chartY + 1);
-    tft.print(stamp);
+    smallText(tft, stamp, SCREEN_W - 8 - smallWidth(tft, stamp), chartY + 1, g_themeColor);
 
     const int barW = 30;
     const int gap = 8;
     const int maxH = 56;
     const int startX = (SCREEN_W - (8 * barW + 7 * gap)) / 2;
     const int baseY = chartY + 73;
+    const int spanW = 8 * barW + 7 * gap;
+
+    // Baseline rule grounds the series — without it the bars float in the black.
+    tft.drawFastHLine(startX, baseY, spanW, COL_THEME_DIM);
+
+    // Peak of the window, so the shape can be read without counting bars.
+    int peakIdx = 0;
+    for (int i = 1; i < 8; ++i)
+        if (s_solar.kpHist[i] > s_solar.kpHist[peakIdx]) peakIdx = i;
+
     for (int i = 0; i < 8; ++i) {
         float kp = s_solar.kpHist[i];
         int h = (int)(kp / 9.0f * maxH);
         if (h < 2) h = 2;
         int x = startX + i * (barW + gap);
         uint16_t c = kpColor(kp);
-        tft.drawRect(x, baseY - maxH, barW, maxH, COL_DIM);
-        tft.fillRect(x + 1, baseY - h, barW - 2, h, c);
+        tft.drawRect(x, baseY - maxH, barW, maxH, COL_THEME_DIM);
+
+        // Vertical gradient, bright at the top of the column and fading toward
+        // the baseline: reads as a lit column rather than a flat block.
+        if (h > 2) {
+            tft.fillRectVGradient(x + 1, baseY - h, barW - 2, h,
+                                  c, (uint16_t)((c >> 2) & 0x39E7u));
+        } else {
+            tft.fillRect(x + 1, baseY - h, barW - 2, h, c);
+        }
+
         snprintf(buf, sizeof(buf), "%.0f", kp);
-        tft.setTextFont(FONT_SM);
-        tft.setTextColor(c, COL_BG);
-        int tw = tft.textWidth(buf);
-        tft.setCursor(x + (barW - tw) / 2, baseY + 4);
-        tft.print(buf);
+        smallTextCenter(tft, buf, x + barW / 2, baseY + 4,
+                        (i == peakIdx && kp >= 1.0f) ? COL_AMBER : c);
+
+        // Amber cap on the peak column.
+        if (i == peakIdx && kp >= 1.0f)
+            tft.drawFastHLine(x, baseY - h - 2, barW, COL_AMBER);
     }
 }
 
@@ -333,18 +318,12 @@ void screenSolarDraw(TFT_eSPI &tft, bool wifiOk) {
     if (s_solar.valid) {
         drawSolarContent(tft);
     } else if (g_solarPending) {
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(82, 108);
-        tft.print("Fetching solar...");
+        bodyTextCenter(tft, "Fetching solar...", SCREEN_W / 2, 108, g_themeColor);
     } else {
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(92, 100);
-        tft.print(wifiOk ? "No solar data" : "Solar offline");
-        tft.setTextFont(FONT_SM);
-        tft.setCursor(58, 124);
-        tft.print("Connect WiFi and revisit this screen");
+        bodyTextCenter(tft, wifiOk ? "No solar data" : "Solar offline",
+                       SCREEN_W / 2, 100, g_themeColor);
+        smallTextCenter(tft, "Connect WiFi and revisit this screen",
+                        SCREEN_W / 2, 124, g_themeColor);
     }
 }
 

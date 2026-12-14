@@ -1,8 +1,12 @@
 """PlatformIO post-build script: merge bootloader + partitions + app into one flashable .bin.
 
 Generates CYD-Weather-1usb.bin and CYD-Weather-2usb.bin from the two PlatformIO
-environments.  Hooked via extra_scripts in platformio.ini — runs automatically
+environments.  Hooked via extra_scripts in platformio.ini - runs automatically
 after each successful build.
+
+Keep every printed string ASCII: PlatformIO re-echoes subprocess output through
+the console code page, and a cp1252 console raises UnicodeEncodeError on an
+arrow or em dash, which aborts the SCons node and skips the upload target.
 """
 import os
 
@@ -28,13 +32,13 @@ def merge_bin_callback(source, target, env):
     merged   = os.path.join(project_dir, out_name)
 
     if not os.path.isfile(bootloader):
-        print(f"merge_bin: SKIP — {bootloader} not found")
+        print(f"merge_bin: SKIP - {bootloader} not found")
         return
     if not os.path.isfile(partitions):
-        print(f"merge_bin: SKIP — {partitions} not found")
+        print(f"merge_bin: SKIP - {partitions} not found")
         return
     if not os.path.isfile(firmware):
-        print(f"merge_bin: SKIP — {firmware} not found")
+        print(f"merge_bin: SKIP - {firmware} not found")
         return
 
     # esptool is installed alongside PlatformIO
@@ -58,7 +62,7 @@ def merge_bin_callback(source, target, env):
     ret = os.system(cmd)
     if ret == 0:
         size_mb = os.path.getsize(merged) / (1024 * 1024)
-        print(f"merge_bin: OK → {merged} ({size_mb:.2f} MB)")
+        print(f"merge_bin: OK -> {merged} ({size_mb:.2f} MB)")
     else:
         print(f"merge_bin: FAILED (exit code {ret})")
 

@@ -203,15 +203,10 @@ bool firesFetch(bool wifiOk) {
 // ── Draw ─────────────────────────────────────────────────────────────────────
 static void drawFireList(TFT_eSPI &tft) {
     const int HEADER_H = 22;
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(COL_WHITE, COL_BG);
     char hdr[32];
     snprintf(hdr, sizeof(hdr), "OPEN WILDFIRES: %d", s_fireCount);
-    tft.setCursor(8, CONTENT_Y + 7);
-    tft.print(hdr);
-    int sw = tft.textWidth(s_sync);
-    tft.setCursor(SCREEN_W - sw - 6, CONTENT_Y + 7);
-    tft.print(s_sync);
+    smallText(tft, hdr, 8, CONTENT_Y + 7, COL_WHITE);
+    smallText(tft, s_sync, SCREEN_W - 6 - smallWidth(tft, s_sync), CONTENT_Y + 7, COL_WHITE);
     tft.drawFastHLine(0, CONTENT_Y + HEADER_H - 4, SCREEN_W, g_themeColor);
 
     int perPage = (CONTENT_H - HEADER_H) / FIRE_ROW_H;
@@ -221,15 +216,13 @@ static void drawFireList(TFT_eSPI &tft) {
     for (int i = s_scrollOff; i < s_fireCount; i++) {
         if (curY + FIRE_ROW_H > bottomY) break;
         int y = curY;
+        smallBegin(tft);
         int dateW = tft.textWidth(s_fires[i].when);
         int dateX = SCREEN_W - dateW - 4;
         String title = fitText(tft, s_fires[i].title, dateX - 6);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(4, y + 2);
-        tft.print(title);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(dateX, y + 2);
-        tft.print(s_fires[i].when);
+        smallEnd(tft);
+        smallText(tft, title.c_str(), 4, y + 2, g_themeColor);
+        smallText(tft, s_fires[i].when, dateX, y + 2, g_themeColor);
         curY += FIRE_ROW_H;
     }
 
@@ -252,15 +245,10 @@ void screenFiresDraw(TFT_eSPI &tft, bool wifiOk) {
     if (s_fireCount > 0) {
         drawFireList(tft);
     } else if (g_firesPending) {
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(86, 108);
-        tft.print("Fetching fires...");
+        bodyTextCenter(tft, "Fetching fires...", SCREEN_W / 2, 108, g_themeColor);
     } else {
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(wifiOk ? 58 : 92, 104);
-        tft.print(wifiOk ? "No open wildfire data" : "Fires offline");
+        bodyTextCenter(tft, wifiOk ? "No open wildfire data" : "Fires offline",
+                       SCREEN_W / 2, 104, g_themeColor);
     }
 }
 

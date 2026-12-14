@@ -33,3 +33,13 @@ inline uint16_t colInputBg(){ return g_invert ? 0xDEFBu : 0x0841u; }
 
 // ── Theme color — runtime; invertSet() switches it to black/restored ─────
 extern uint16_t g_themeColor;
+
+// ── Accent at ~half brightness ───────────────────────────────────────────
+// Structure only: rules, column separators, chart track outlines. Keeps the
+// full-strength accent exclusive to labels and active states, so a dense page
+// reads in three levels — white value > accent label > tinted structure.
+// In invert mode the accent is black on white, so fall back to the grey level.
+inline uint16_t colThemeDim() {
+    return g_invert ? 0x7BEFu : (uint16_t)((g_themeColor >> 1) & 0x7BEFu);
+}
+#define COL_THEME_DIM colThemeDim()

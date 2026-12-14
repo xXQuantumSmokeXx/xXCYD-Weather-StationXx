@@ -10,7 +10,6 @@
 #include <math.h>
 #include <time.h>
 
-extern bool g_spriteCapture;
 extern bool triggerWeatherRefresh();
 
 #define WEATHER_STALE_SECS 1800UL  // 30 min — re-fetch when data older than this
@@ -94,7 +93,7 @@ static void drawMoonPhase(TFT_eSPI &tft, int cx, int cy, int r, float phase) {
         if (x2 > x1)
             tft.drawFastHLine(x1, cy + dy, x2 - x1, g_themeColor);
     }
-    tft.drawCircle(cx, cy, r, COL_DIM);
+    tft.drawSmoothCircle(cx, cy, r, COL_THEME_DIM, COL_BG);
 }
 
 void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
@@ -105,14 +104,10 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
     tft.fillRect(0, CONTENT_Y, SCREEN_W, CONTENT_H, COL_BG);
 
     if (!g_current.valid) {
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(20, 100);
-        tft.print("No weather data");
-        tft.setCursor(20, 120);
         char ebuf[48];
+        bodyText(tft, "No weather data", 20, 100, g_themeColor);
         snprintf(ebuf, sizeof(ebuf), "Err:%d Loc:%d Wifi:%d", g_weatherError, (int)g_location.valid, (int)wifiOk);
-        tft.print(ebuf);
+        bodyText(tft, ebuf, 20, 120, g_themeColor);
         return;
     }
 
@@ -133,16 +128,12 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
     const int MCY    = CONTENT_Y + 38;   // moon center y = 61
     const int MOON_R = 22;
 
-    tft.drawFastVLine(DX - 8, CONTENT_Y + 4, CONTENT_H - 8, g_themeColor);
+    tft.drawFastVLine(DX - 8, CONTENT_Y + 4, CONTENT_H - 8, COL_THEME_DIM);
 
     // ── LEFT: weather icon + condition ───────────────────────────────────
     drawWmoIcon(tft, g_current.weather_code, ICX, ICY, ICR, g_themeColor);
     const char *cond = wmoDescription(g_current.weather_code);
-    tft.setTextFont(FONT_MD);
-    tft.setTextColor(g_themeColor, COL_BG);
-    int cw = tft.textWidth(cond);
-    tft.setCursor((LEFT_W - cw) / 2, ICY + ICR + 5);
-    tft.print(cond);
+    bodyTextCenter(tft, cond, LEFT_W / 2, ICY + ICR + 5, g_themeColor);
 
     // ── LEFT: HI / LO in font 7 (7-seg, same style as main temp) ────────
     // Positions tight-fit for ICR=24: condY ends at ~96, loVal ends at ~215
@@ -154,57 +145,56 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
     char numBuf[8];
 
     // HI value with label left-centered
-    tft.setTextFont(g_spriteCapture ? FONT_LG : 7);
-    tft.setTextColor(COL_WHITE, COL_BG);
+    heroNumBegin(tft, COL_WHITE, COL_BG);
     snprintf(numBuf, sizeof(numBuf), "%d", (int)roundf(g_current.today_max));
     int hiW = tft.textWidth(numBuf);
     int hiX = (LEFT_W - hiW) / 2;
-    tft.setCursor(hiX, hiValY);
-    tft.print(numBuf);
+    heroNumDraw(tft, numBuf, hiX, hiValY, COL_WHITE, COL_BG, 0);
+    heroNumEnd(tft);
 
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(g_themeColor, COL_BG);
-    int hlw = tft.textWidth("HI");
+    int hlw = smallWidth(tft, "HI");
     int hiLblX = hiX - hlw - 4;
     if (hiLblX < 0) hiLblX = 0;
-    tft.setCursor(hiLblX, hiValY + tempLblDy);
-    tft.print("HI");
+    smallText(tft, "HI", hiLblX, hiValY + tempLblDy, g_themeColor);
 
     // LO value with label left-centered
-    tft.setTextFont(g_spriteCapture ? FONT_LG : 7);
-    tft.setTextColor(COL_WHITE, COL_BG);
+    heroNumBegin(tft, COL_WHITE, COL_BG);
     snprintf(numBuf, sizeof(numBuf), "%d", (int)roundf(g_current.today_min));
     int loW = tft.textWidth(numBuf);
     int loX = (LEFT_W - loW) / 2;
-    tft.setCursor(loX, loValY);
-    tft.print(numBuf);
+    heroNumDraw(tft, numBuf, loX, loValY, COL_WHITE, COL_BG, 0);
+    heroNumEnd(tft);
 
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(g_themeColor, COL_BG);
-    int llw = tft.textWidth("LO");
+    int llw = smallWidth(tft, "LO");
     int loLblX = loX - llw - 4;
     if (loLblX < 0) loLblX = 0;
-    tft.setCursor(loLblX, loValY + tempLblDy);
-    tft.print("LO");
+    smallText(tft, "LO", loLblX, loValY + tempLblDy, g_themeColor);
 
     // RIGHT: large temperature
     char buf[24];
     snprintf(buf, sizeof(buf), "%d", (int)roundf(g_current.temp));
-    tft.setTextFont(g_spriteCapture ? FONT_LG : 7);
-    tft.setTextColor(COL_WHITE, COL_BG);
-    tft.setCursor(DX, CONTENT_Y + 12);
-    tft.print(buf);
+    // Keep a 3-character value (-12, 102) clear of the moon column at x=253.
+    heroNumBegin(tft, COL_WHITE, COL_BG);
     int tw = tft.textWidth(buf);
-    tft.setTextFont(FONT_MD);
+    int tx = DX;
+    if (tx + tw > 240) tx = 240 - tw;
+    heroNumDraw(tft, buf, tx, CONTENT_Y + 12, COL_WHITE, COL_BG, COL_THEME_DIM);
+    heroNumEnd(tft);
+    // Unit in the 26 px face, baseline-aligned with the 48 px digits: a 16 px
+    // "°F" floating at the top of the numeral read as a stray superscript. The
+    // 26 px font has no degree glyph (0xB0 prints blank), so the ring is drawn.
+    int ux = tx + tw + 2;
+    tft.drawCircle(ux + 2, CONTENT_Y + 39, 2, g_themeColor);
+    tft.setTextFont(FONT_LG);
     tft.setTextColor(g_themeColor, COL_BG);
-    tft.setCursor(DX + tw + 2, CONTENT_Y + 16);
-    tft.print("\xB0""F");
+    tft.setCursor(ux + 6, CONTENT_Y + 34);
+    tft.print("F");
 
     // Temperature trend arrow — compare current hour vs next hour
     float trend = g_hourly[0].temp - g_hourly[1].temp;
     if (fabsf(trend) >= 1.0f && g_current.valid) {
-        int degW = tft.textWidth("\xB0""F");
-        int ax = DX + tw + 2 + degW + 6;
+        int degW = 6 + tft.textWidth("F");
+        int ax = ux + degW + 6;
         int ay = CONTENT_Y + 16 + 7;
         if (trend < 0) {
             // Warming up ▲
@@ -221,21 +211,15 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
     getFeelsLike(g_current.temp, g_current.humidity, g_current.wind_speed,
                  &flLabel, &flValue);
 
-    tft.setTextFont(FONT_MD);
-    tft.setTextColor(g_themeColor, COL_BG);
-    tft.setCursor(DX, CONTENT_Y + 64);
-    tft.print(flLabel);
-    tft.print(" ");
-    int lw = tft.textWidth(flLabel) + tft.textWidth(" ");
+    char flBuf[40];
+    snprintf(flBuf, sizeof(flBuf), "%s ", flLabel);
+    int lw = bodyText(tft, flBuf, DX, CONTENT_Y + 64, g_themeColor);
     snprintf(buf, sizeof(buf), "%d\xB0", (int)roundf(flValue));
-    tft.setTextColor(COL_WHITE, COL_BG);
-    tft.setCursor(DX + lw, CONTENT_Y + 64);
-    tft.print(buf);
-    tft.setTextColor(g_themeColor, COL_BG);
-    tft.print("F");
+    int fw = bodyText(tft, buf, DX + lw, CONTENT_Y + 64, COL_WHITE);
+    bodyText(tft, "F", DX + lw + fw, CONTENT_Y + 64, g_themeColor);
 
     // Separator
-    tft.drawFastHLine(DX, CONTENT_Y + 84, DW, g_themeColor);
+    tft.drawFastHLine(DX, CONTENT_Y + 84, DW, COL_THEME_DIM);
 
     // ── Moon — phase name, disk, illumination % (all above separator) ────
     float moonPhase = getMoonPhase();
@@ -245,22 +229,14 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
         ? (0.5f - moonPhase) * 29.53f
         : (1.5f - moonPhase) * 29.53f;
 
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(COL_WHITE, COL_BG);
     const char *pname = moonPhaseName(moonPhase);
-    int pnw = tft.textWidth(pname);
-    tft.setCursor(MCX - pnw / 2, CONTENT_Y + 6);
-    tft.print(pname);
+    smallTextCenter(tft, pname, MCX, CONTENT_Y + 6, COL_WHITE);
 
     drawMoonPhase(tft, MCX, MCY, MOON_R, moonPhase);
 
     // Illumination % — FONT_MD for readability
     snprintf(buf, sizeof(buf), "%d%%", illumPct);
-    tft.setTextFont(FONT_MD);
-    tft.setTextColor(COL_WHITE, COL_BG);
-    int ilw = tft.textWidth(buf);
-    tft.setCursor(MCX - ilw / 2, MCY + MOON_R + 5);
-    tft.print(buf);
+    bodyTextCenter(tft, buf, MCX, MCY + MOON_R + 5, COL_WHITE);
 
     // ── Stats: 2-col × 4-row, label(FONT_SM) + value(FONT_MD) ────
     // SLH=26 fills separator→content-bottom: 4×26=104, y=111→215
@@ -304,33 +280,11 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
         int vy = ly + 8;
 
         // Left column
-        tft.setTextFont(FONT_SM);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(SCL, ly); tft.print(left[i].label);
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(COL_WHITE, COL_BG);
-        if (left[i].centered) {
-            int lw = tft.textWidth(left[i].label);
-            int vw = tft.textWidth(left[i].val);
-            tft.setCursor(SCL + (lw - vw) / 2, vy);
-        } else {
-            tft.setCursor(SCL, vy);
-        }
-        tft.print(left[i].val);
+        smallText(tft, left[i].label, SCL, ly, g_themeColor);
+        bodyText(tft, left[i].val, SCL, vy, COL_WHITE);
 
         // Right column
-        tft.setTextFont(FONT_SM);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(SCR, ly); tft.print(right[i].label);
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(COL_WHITE, COL_BG);
-        if (right[i].centered) {
-            int lw = tft.textWidth(right[i].label);
-            int vw = tft.textWidth(right[i].val);
-            tft.setCursor(SCR + (lw - vw) / 2, vy);
-        } else {
-            tft.setCursor(SCR, vy);
-        }
-        tft.print(right[i].val);
+        smallText(tft, right[i].label, SCR, ly, g_themeColor);
+        bodyText(tft, right[i].val, SCR, vy, COL_WHITE);
     }
 }

@@ -183,12 +183,9 @@ static void drawDelta(TFT_eSPI &tft, const OutSeries &s, int y) {
     else                snprintf(txt, sizeof(txt), "flat");
 
     uint16_t col = (s.dir > 0) ? COL_AMBER : (s.dir < 0 ? 0x07E0u : g_themeColor);
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(col, COL_BG);
-    int tw = tft.textWidth(txt);
+    int tw = smallWidth(tft, txt);
     int tx = X1 - tw;
-    tft.setCursor(tx, y);
-    tft.print(txt);
+    smallText(tft, txt, tx, y, col);
 
     int cx = tx - 7;
     int cy = y + 4;
@@ -198,10 +195,7 @@ static void drawDelta(TFT_eSPI &tft, const OutSeries &s, int y) {
 
 // One 24 h block: label + delta on the top row, bars, then now/peak.
 static void drawChart(TFT_eSPI &tft, const OutSeries &s, const char *label, int y, int barH) {
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(g_themeColor, COL_BG);
-    tft.setCursor(X0, y);
-    tft.print(label);
+    smallText(tft, label, X0, y, g_themeColor);
     drawDelta(tft, s, y);
 
     int barTop = y + 12;
@@ -225,31 +219,23 @@ static void drawChart(TFT_eSPI &tft, const OutSeries &s, const char *label, int 
     } else {
         tft.setTextFont(FONT_SM);
         tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(X0, barTop + barH / 2 - 4);
-        tft.print("no 24h history");
+        smallText(tft, "no 24h history", X0, barTop + barH / 2 - 4, g_themeColor);
     }
 
     char nowBuf[12], peakBuf[12], txt[24];
     fmtShort(s.now, nowBuf, sizeof(nowBuf));
     fmtShort(s.peak, peakBuf, sizeof(peakBuf));
 
-    tft.setTextFont(FONT_MD);
-    tft.setTextColor(COL_WHITE, COL_BG);
     snprintf(txt, sizeof(txt), "%s now", nowBuf);
-    tft.setCursor(X0, barBot + 3);
-    tft.print(txt);
+    bodyText(tft, txt, X0, barBot + 3, COL_WHITE);
 
-    tft.setTextColor(g_themeColor, COL_BG);
     snprintf(txt, sizeof(txt), "peak %s", peakBuf);
-    int pw = tft.textWidth(txt);
-    tft.setCursor(X1 - pw, barBot + 3);
-    tft.print(txt);
+    int pw = bodyWidth(tft, txt);
+    bodyText(tft, txt, X1 - pw, barBot + 3, g_themeColor);
 }
 
 static void drawOutHeader(TFT_eSPI &tft) {
     char hdr[40], cbuf[16];
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(COL_WHITE, COL_BG);
 
     if (s_hasNat) {
         fmtComma(s_nat.now, cbuf, sizeof(cbuf));
@@ -257,13 +243,9 @@ static void drawOutHeader(TFT_eSPI &tft) {
     } else {
         copyFit("REPORTED OUT: --", hdr, sizeof(hdr));
     }
-    tft.setCursor(8, CONTENT_Y + 7);
-    tft.print(hdr);
+    smallText(tft, hdr, 8, CONTENT_Y + 7, COL_WHITE);
 
-    tft.setTextColor(COL_WHITE, COL_BG);
-    int sw = tft.textWidth(s_sync);
-    tft.setCursor(SCREEN_W - sw - 6, CONTENT_Y + 7);
-    tft.print(s_sync);
+    smallText(tft, s_sync, SCREEN_W - 6 - smallWidth(tft, s_sync), CONTENT_Y + 7, COL_WHITE);
 
     tft.drawFastHLine(0, CONTENT_Y + HEADER_H - 4, SCREEN_W, g_themeColor);
 }
@@ -274,20 +256,15 @@ static void drawOutTotals(TFT_eSPI &tft, int y) {
     fmtComma(s_incidents, a, sizeof(a));
     fmtComma(s_counties, b, sizeof(b));
 
-    tft.setTextFont(FONT_MD);
-    tft.setTextColor(COL_WHITE, COL_BG);
     snprintf(line, sizeof(line), "%s incidents", a);
-    tft.setCursor(X0, y);
-    tft.print(line);
+    bodyText(tft, line, X0, y, COL_WHITE);
 
     // Source tag on the right — ODIN's coverage is participating utilities
     // only, so the figure must not read as a national total.
-    tft.setTextColor(g_themeColor, COL_BG);
     if (s_counties > 0) snprintf(line, sizeof(line), "%s counties", b);
     else                copyFit(s_source, line, sizeof(line));
-    int w = tft.textWidth(line);
-    tft.setCursor(X1 - w, y);
-    tft.print(line);
+    int w = bodyWidth(tft, line);
+    bodyText(tft, line, X1 - w, y, g_themeColor);
 
     int x = X0;
     tft.setTextColor(g_themeColor, COL_BG);
@@ -296,15 +273,12 @@ static void drawOutTotals(TFT_eSPI &tft, int y) {
             char o[12], cell[24];
             fmtShort(s_states[i].out, o, sizeof(o));
             snprintf(cell, sizeof(cell), "%s %s", s_states[i].abbr, o);
-            tft.setCursor(x, y + 19);
-            tft.print(cell);
-            x += tft.textWidth(cell) + 10;
+            x += bodyText(tft, cell, x, y + 19, g_themeColor) + 10;
         }
     } else {
         tft.setTextFont(FONT_SM);
         tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(X0, y + 21);
-        tft.print("source: DOE/ORNL");
+        smallText(tft, "source: DOE/ORNL", X0, y + 21, g_themeColor);
     }
 }
 
@@ -322,13 +296,9 @@ void screenOutagesDraw(TFT_eSPI &tft, bool wifiOk) {
     if (doFetch) triggerOutagesFetch();
 
     if (!s_hasNat) {
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(g_themeColor, COL_BG);
-        const char *msg = g_outagesPending ? "Fetching outages..."
-                        : (wifiOk ? "No outage data available" : "Outages offline");
-        int w = tft.textWidth(msg);
-        tft.setCursor((SCREEN_W - w) / 2, 108);
-        tft.print(msg);
+        bodyTextCenter(tft, g_outagesPending ? "Fetching outages..."
+                      : (wifiOk ? "No outage data available" : "Outages offline"),
+                       SCREEN_W / 2, 108, g_themeColor);
         return;
     }
 
@@ -348,11 +318,10 @@ void screenOutagesDraw(TFT_eSPI &tft, bool wifiOk) {
 
         tft.setTextFont(FONT_SM);
         tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(X0, 124);
-        tft.print("Local state unavailable");
+        smallText(tft, "Local state unavailable", X0, 124, g_themeColor);
     }
 
-    drawDivider(tft, 168, g_themeColor);
+    tft.drawFastHLine(0, 168, SCREEN_W, COL_THEME_DIM);
     drawOutTotals(tft, 171);
 }
 

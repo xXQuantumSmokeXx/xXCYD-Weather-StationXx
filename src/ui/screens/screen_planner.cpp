@@ -77,12 +77,10 @@ static void minsToHMA(char *out, size_t len, int mins) {
 
 static void drawRow(TFT_eSPI &tft, int y, const char *timeStr,
                     const char *label, const char *note, uint16_t color) {
-    tft.setTextFont(FONT_MD);
     tft.setTextColor(color, COL_BG);
     tft.setCursor(6, y);
     tft.print(timeStr);
 
-    tft.setTextFont(FONT_MD);
     tft.setCursor(58, y);
     tft.print(label);
 
@@ -100,6 +98,9 @@ void screenPlannerDraw(TFT_eSPI &tft, bool wifiOk) {
     drawTopbar(tft, g_location.valid ? g_location.city : "", "ALMANAC", timeStr, wifiOk);
     drawBottombar(tft, dateStr, 11, 15);
     tft.fillRect(0, CONTENT_Y, SCREEN_W, CONTENT_H, COL_BG);
+
+    // Body text in the same face as the hero numerals.
+    textBodyBegin(tft);
 
     int doy = dayOfYear();
     float latRad = g_location.lat * D2R;
@@ -148,7 +149,6 @@ void screenPlannerDraw(TFT_eSPI &tft, bool wifiOk) {
     if (dayLen > 0) {
         int h = dayLen / 60, m = dayLen % 60;
         snprintf(buf, sizeof(buf), "%dh %02dm of daylight", h, m);
-        tft.setTextFont(FONT_MD);
         tft.setTextColor(COL_WHITE, COL_BG);
         int tw = tft.textWidth(buf);
         tft.setCursor((SCREEN_W - tw) / 2, y);
@@ -162,6 +162,8 @@ void screenPlannerDraw(TFT_eSPI &tft, bool wifiOk) {
         drawRow(tft, y, times[i], rowLabels[i], rowNotes[i], g_themeColor);
         y += ROW_H;
     }
+
+    textBodyEnd(tft);
 }
 
 void screenPlannerTap(TFT_eSPI &tft, int16_t x, int16_t y, bool wifiOk) {

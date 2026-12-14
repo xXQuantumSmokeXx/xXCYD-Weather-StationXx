@@ -139,15 +139,15 @@ const char *guidance(const Assessment &a) {
     }
     return "No special precautions needed right now.";
 }
-void card(TFT_eSPI&t,int x,const char*label,Risk r){uint16_t c=color(r);t.fillRoundRect(x,104,96,48,4,COL_BG);t.drawRoundRect(x,104,96,48,4,g_themeColor);t.setTextFont(FONT_SM);t.setTextColor(g_themeColor,COL_BG);t.setCursor(x+7,111);t.print(label);t.setTextFont(FONT_MD);t.setTextColor(c,COL_BG);t.setCursor(x+7,128);t.print(name(r));}
+void card(TFT_eSPI&t,int x,const char*label,Risk r){uint16_t c=color(r);t.fillRoundRect(x,104,96,48,4,COL_BG);t.drawRoundRect(x,104,96,48,4,g_themeColor);smallText(t,label,x+7,111,g_themeColor);bodyText(t,name(r),x+7,128,c);}
 }
 void screenFireteamDraw(TFT_eSPI &tft, bool wifiOk) {
     char ts[10];timeGetShort(ts);drawTopbar(tft,g_location.valid?g_location.city:"","FIRETEAM",ts,wifiOk);char dateStr[28];timeGetDateLong(dateStr,sizeof(dateStr));drawBottombar(tft,dateStr,4, 15);tft.fillRect(0,CONTENT_Y,SCREEN_W,CONTENT_H,COL_BG);
-    if(!g_current.valid){tft.setTextFont(FONT_MD);tft.setTextColor(g_themeColor,COL_BG);tft.setCursor(74,102);tft.print(wifiOk?"Awaiting weather data":"Fireteam offline");return;}
-    Assessment a=assess();uint16_t c=color(a.overall);tft.setTextFont(FONT_SM);tft.setTextColor(g_themeColor,COL_BG);tft.setCursor(10,31);tft.print("READINESS LEVEL");tft.setTextFont(FONT_LG);tft.setTextColor(c,COL_BG);tft.setCursor(10,46);tft.print(name(a.overall));
+    if(!g_current.valid){bodyTextCenter(tft,wifiOk?"Awaiting weather data":"Fireteam offline",SCREEN_W/2,102,g_themeColor);return;}
+    Assessment a=assess();uint16_t c=color(a.overall);smallText(tft,"READINESS LEVEL",10,31,g_themeColor);bodyLarge(tft,name(a.overall),10,46,c);
     // Air Quality — right-aligned, same y as readiness
-    {tft.setTextFont(FONT_SM);tft.setTextColor(g_themeColor,COL_BG);int w=tft.textWidth("AIR QUALITY");tft.setCursor(SCREEN_W-w-10,31);tft.print("AIR QUALITY");tft.setTextFont(FONT_LG);uint16_t aq=aqiColor(g_current.aqi);tft.setTextColor(aq,COL_BG);char aqs[8];snprintf(aqs,sizeof(aqs),g_current.aqi>=0?"%d":"--",g_current.aqi);int aw=tft.textWidth(aqs);tft.setCursor(SCREEN_W-aw-10,46);tft.print(aqs);}
-    tft.drawFastHLine(10,78,300,g_themeColor);tft.setTextFont(FONT_SM);tft.setTextColor(COL_WHITE,COL_BG);tft.setCursor(10,86);tft.print(a.reason);
+    {int w=smallWidth(tft,"AIR QUALITY");smallText(tft,"AIR QUALITY",SCREEN_W-w-10,31,g_themeColor);uint16_t aq=aqiColor(g_current.aqi);char aqs[8];snprintf(aqs,sizeof(aqs),g_current.aqi>=0?"%d":"--",g_current.aqi);int aw=bodyLargeWidth(tft,aqs);bodyLarge(tft,aqs,SCREEN_W-aw-10,46,aq);}
+    tft.drawFastHLine(10,78,300,g_themeColor);smallText(tft,a.reason,10,86,COL_WHITE);
     card(tft,8,"FIRE",a.fire);card(tft,112,"STORM",a.storm);card(tft,216,"HEAT",a.heat);
     char updated[24], start[10], end[10];
     formatUpdated(updated, sizeof(updated));

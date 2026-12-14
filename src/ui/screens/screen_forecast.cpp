@@ -32,10 +32,7 @@ void screenForecastDraw(TFT_eSPI &tft, bool wifiOk) {
     tft.fillRect(0, CONTENT_Y, SCREEN_W, CONTENT_H, COL_BG);
 
     if (!g_current.valid) {
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(60, 110);
-        tft.print("No weather data");
+        bodyTextCenter(tft, "No weather data", SCREEN_W / 2, 110, g_themeColor);
         return;
     }
 
@@ -52,15 +49,11 @@ void screenForecastDraw(TFT_eSPI &tft, bool wifiOk) {
         tft.fillRect(x, CONTENT_Y, DAY_W, CONTENT_H, bg);
 
         if (i < DAILY_COUNT - 1)
-            tft.drawFastVLine(x + DAY_W - 1, CONTENT_Y, CONTENT_H, COL_DIM);
+            tft.drawFastVLine(x + DAY_W - 1, CONTENT_Y, CONTENT_H, COL_THEME_DIM);
 
         // ── Day label ─────────────────────────────────────────────────────
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(COL_WHITE, bg);
         const char *label = (i == 0) ? "NOW" : g_daily[i].day;
-        int tw = tft.textWidth(label);
-        tft.setCursor(cx - tw / 2, CONTENT_Y + OFF_DAY);
-        tft.print(label);
+        bodyTextCenter(tft, label, cx, CONTENT_Y + OFF_DAY, COL_WHITE, bg);
 
         // ── Icon ──────────────────────────────────────────────────────────
         drawWmoIcon(tft, g_daily[i].weather_code, cx, CONTENT_Y + OFF_ICON, ICON_R, g_themeColor);
@@ -68,37 +61,28 @@ void screenForecastDraw(TFT_eSPI &tft, bool wifiOk) {
         char buf[12];
 
         // ── High temp ─────────────────────────────────────────────────────
-        snprintf(buf, sizeof(buf), "%d\xB0", (int)roundf(g_daily[i].temp_max));
-        tft.setTextFont(FONT_LG);
-        tft.setTextColor(COL_WHITE, bg);
-        tw = tft.textWidth(buf);
-        tft.setCursor(cx - tw / 2, CONTENT_Y + OFF_HI);
-        tft.print(buf);
+        snprintf(buf, sizeof(buf), "%d", (int)roundf(g_daily[i].temp_max));
+        drawMidNumUnit(tft, buf, true, cx, CONTENT_Y + OFF_HI, COL_WHITE, bg);
 
         // ── Low temp ──────────────────────────────────────────────────────
-        snprintf(buf, sizeof(buf), "%d\xB0", (int)roundf(g_daily[i].temp_min));
-        tft.setTextFont(FONT_LG);
-        tft.setTextColor(COL_WHITE, bg);
-        tw = tft.textWidth(buf);
-        tft.setCursor(cx - tw / 2, CONTENT_Y + OFF_LO);
-        tft.print(buf);
+        snprintf(buf, sizeof(buf), "%d", (int)roundf(g_daily[i].temp_min));
+        drawMidNumUnit(tft, buf, true, cx, CONTENT_Y + OFF_LO, COL_WHITE, bg);
 
         // ── Wind ──────────────────────────────────────────────────────────
         snprintf(buf, sizeof(buf), "%dmph", (int)roundf(g_daily[i].wind_speed));
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(COL_WIND, bg);
-        tw = tft.textWidth(buf);
-        tft.setCursor(cx - tw / 2, CONTENT_Y + OFF_WIND);
-        tft.print(buf);
+        {
+            const int gw = 9, ggap = 4;
+            int ww = bodyWidth(tft, buf);
+            int wx = cx - (gw + ggap + ww) / 2;
+            drawWindGlyph(tft, wx, CONTENT_Y + OFF_WIND + 8, gw, g_themeColor);
+            bodyText(tft, buf, wx + gw + ggap, CONTENT_Y + OFF_WIND, COL_WIND, bg);
+        }
 
         // ── Condition ─────────────────────────────────────────────────────
         const char *cond = wmoDescription(g_daily[i].weather_code);
-        tft.setTextFont(FONT_SM);
-        tft.setTextColor(g_themeColor, bg);
-        tw = tft.textWidth(cond);
-        if (tw <= DAY_W) {
-            tft.setCursor(cx - tw / 2, CONTENT_Y + OFF_COND);
-            tft.print(cond);
+        int cw = smallWidth(tft, cond);
+        if (cw <= DAY_W) {
+            smallTextCenter(tft, cond, cx, CONTENT_Y + OFF_COND, g_themeColor, bg);
         }
     }
 }

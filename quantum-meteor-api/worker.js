@@ -1062,7 +1062,10 @@ async function serveNews(url) {
         },
       });
       if (!resp.ok) { error = `${src}: HTTP ${resp.status}`; continue; }
-      items = parseFeedItems(await resp.text(), 10);
+      // 24 rather than 10: the CYD screen pages through the list and had only
+      // two screens of headlines. Feeds carry 30-50 entries, so this is still
+      // a trim.
+      items = parseFeedItems(await resp.text(), 24);
       if (items.length) break;
       error = `${src}: no items`;
     } catch (e) {

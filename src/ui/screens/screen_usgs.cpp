@@ -120,15 +120,10 @@ bool usgsFetch(bool wifiOk) {
 
 static void drawQuakeList(TFT_eSPI &tft) {
     const int HEADER_H = 22;
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(COL_WHITE, COL_BG);
     char hdr[34];
     snprintf(hdr, sizeof(hdr), "M3.5+ QUAKES: %d", s_quakeCount);
-    tft.setCursor(8, CONTENT_Y + 7);
-    tft.print(hdr);
-    int sw = tft.textWidth(s_sync);
-    tft.setCursor(SCREEN_W - sw - 6, CONTENT_Y + 7);
-    tft.print(s_sync);
+    smallText(tft, hdr, 8, CONTENT_Y + 7, COL_WHITE);
+    smallText(tft, s_sync, SCREEN_W - 6 - smallWidth(tft, s_sync), CONTENT_Y + 7, COL_WHITE);
     tft.drawFastHLine(0, CONTENT_Y + HEADER_H - 4, SCREEN_W, g_themeColor);
 
     int perPage = (CONTENT_H - HEADER_H) / QUAKE_ROW_H;
@@ -140,21 +135,16 @@ static void drawQuakeList(TFT_eSPI &tft) {
         int y = curY;
         char magBuf[8];
         snprintf(magBuf, sizeof(magBuf), "M%.1f", s_quakes[i].mag);
-        tft.setTextFont(FONT_SM);
-        tft.setTextColor(magColor(s_quakes[i].mag), COL_BG);
-        tft.setCursor(4, y + 2);
-        tft.print(magBuf);
+        smallText(tft, magBuf, 4, y + 2, magColor(s_quakes[i].mag));
 
-        int magW = tft.textWidth(magBuf) + 7;
+        smallBegin(tft);
+        int magW = tft.textWidth(magBuf) + 10;
         int dateW = tft.textWidth(s_quakes[i].when);
         int dateX = SCREEN_W - dateW - 4;
         String place = fitText(tft, s_quakes[i].place, dateX - magW - 8);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(magW, y + 2);
-        tft.print(place);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(dateX, y + 2);
-        tft.print(s_quakes[i].when);
+        smallEnd(tft);
+        smallText(tft, place.c_str(), magW, y + 2, g_themeColor);
+        smallText(tft, s_quakes[i].when, dateX, y + 2, g_themeColor);
         curY += QUAKE_ROW_H;
     }
 
@@ -177,15 +167,10 @@ void screenUsgsDraw(TFT_eSPI &tft, bool wifiOk) {
     if (s_quakeCount > 0) {
         drawQuakeList(tft);
     } else if (g_usgsPending) {
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(82, 108);
-        tft.print("Fetching USGS...");
+        bodyTextCenter(tft, "Fetching USGS...", SCREEN_W / 2, 108, g_themeColor);
     } else {
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(wifiOk ? 58 : 92, 104);
-        tft.print(wifiOk ? "No quake data" : "USGS offline");
+        bodyTextCenter(tft, wifiOk ? "No quake data" : "USGS offline",
+                       SCREEN_W / 2, 104, g_themeColor);
     }
 }
 

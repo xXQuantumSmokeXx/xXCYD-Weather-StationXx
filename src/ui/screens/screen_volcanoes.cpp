@@ -217,15 +217,10 @@ bool volcanoesFetch(bool wifiOk) {
 static void drawVolcanoList(TFT_eSPI &tft) {
     const int HEADER_H = 24;
     // Header — small font like other data screens
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(COL_WHITE, COL_BG);
     char hdr[48];
     snprintf(hdr, sizeof(hdr), "ACTIVE VOLCANOES: %d", s_volcanoCount);
-    tft.setCursor(8, CONTENT_Y + 8);
-    tft.print(hdr);
-    int sw = tft.textWidth(s_sync);
-    tft.setCursor(SCREEN_W - sw - 6, CONTENT_Y + 8);
-    tft.print(s_sync);
+    smallText(tft, hdr, 8, CONTENT_Y + 8, COL_WHITE);
+    smallText(tft, s_sync, SCREEN_W - 6 - smallWidth(tft, s_sync), CONTENT_Y + 8, COL_WHITE);
     tft.drawFastHLine(0, CONTENT_Y + HEADER_H - 4, SCREEN_W, g_themeColor);
 
     int perPage = (CONTENT_H - HEADER_H) / VOLCANO_ROW_H;
@@ -241,9 +236,9 @@ static void drawVolcanoList(TFT_eSPI &tft) {
         tft.fillCircle(9, y + VOLCANO_ROW_H / 2, 4, dotCol);
 
         // ── Line 1: Volcano name (+ NEW tag for same-day VAAs) ──
-        tft.setTextFont(FONT_MD);
+        textBodyBegin(tft);
         tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(18, y);
+        tft.setCursor(18, bodyY(y));
         if (s_volcanoes[i].fresh) {
             // Reserve room for the red "NEW" tag, then print it
             String nFit = fitText(tft, s_volcanoes[i].name,
@@ -255,20 +250,18 @@ static void drawVolcanoList(TFT_eSPI &tft) {
         } else {
             tft.print(fitText(tft, s_volcanoes[i].name, SCREEN_W - 24));
         }
+        textBodyEnd(tft);
 
         // ── Line 2: Country - Region / relative report date ──
-        tft.setTextFont(FONT_SM);
+        smallBegin(tft);
         int timeW = tft.textWidth(s_volcanoes[i].when);
         int timeX = SCREEN_W - timeW - 4;
         String subFit = fitText(tft, s_volcanoes[i].loc, timeX - 22);
-        tft.setTextColor(COL_WHITE, COL_BG);
-        tft.setCursor(18, y + 20);
-        tft.print(subFit);
+        smallEnd(tft);
+        smallText(tft, subFit.c_str(), 18, y + 20, COL_WHITE);
 
         // Timestamp right-aligned on line 2
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(timeX, y + 20);
-        tft.print(s_volcanoes[i].when);
+        smallText(tft, s_volcanoes[i].when, timeX, y + 20, g_themeColor);
 
         curY += VOLCANO_ROW_H;
     }
@@ -291,15 +284,10 @@ void screenVolcanoesDraw(TFT_eSPI &tft, bool wifiOk) {
     if (s_volcanoCount > 0) {
         drawVolcanoList(tft);
     } else if (g_volcanoesPending) {
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(78, 108);
-        tft.print("Fetching volcanoes...");
+        bodyTextCenter(tft, "Fetching volcanoes...", SCREEN_W / 2, 108, g_themeColor);
     } else {
-        tft.setTextFont(FONT_MD);
-        tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(wifiOk ? 68 : 92, 104);
-        tft.print(wifiOk ? "No activity reported" : "Volcanoes offline");
+        bodyTextCenter(tft, wifiOk ? "No activity reported" : "Volcanoes offline",
+                       SCREEN_W / 2, 104, g_themeColor);
     }
 }
 

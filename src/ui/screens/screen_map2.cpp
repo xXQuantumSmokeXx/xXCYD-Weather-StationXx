@@ -268,19 +268,15 @@ static void drawLegendCell(TFT_eSPI &tft, int idx, const char *label,
 }
 
 static void drawLegendFrame(TFT_eSPI &tft) {
-    tft.drawFastHLine(0, LEGEND_Y - 1, SCREEN_W, COL_DIM);
+    tft.drawFastHLine(0, LEGEND_Y - 1, SCREEN_W, COL_THEME_DIM);
     for (int i = 1; i < 4; i++) {
         int x = i * LEGEND_CELL - 1;
-        tft.drawFastVLine(x, LEGEND_Y + 2, LEGEND_H - 4, COL_DIM);
+        tft.drawFastVLine(x, LEGEND_Y + 2, LEGEND_H - 4, COL_THEME_DIM);
     }
 }
 
 static void drawStatus(TFT_eSPI &tft, const char *msg) {
-    tft.setTextFont(FONT_MD);
-    tft.setTextColor(g_themeColor, COL_BG);
-    int tw = tft.textWidth(msg);
-    tft.setCursor((SCREEN_W - tw) / 2, MAP2_Y0 + 78);
-    tft.print(msg);
+    bodyTextCenter(tft, msg, SCREEN_W / 2, MAP2_Y0 + 78, g_themeColor);
 }
 
 // ── Fetch ───────────────────────────────────────────────────────────────────
