@@ -1846,6 +1846,10 @@ void loop() {
             // finished booting by the time a capture can run, so redraw the
             // splash into the capture sprite and dump it like 'S'.
             if (s_capReady) {
+                // The sprite still holds whatever was drawn into it last (the
+                // previous page), and the splash does not clear the background —
+                // without this the dump shows the last screen bleeding through.
+                s_capSpr->fillSprite(COL_BG);
                 showSplashTo(*s_capSpr, "");
                 Serial.print("RGB332:");
                 Serial.write((uint8_t*)s_capSpr->getPointer(), SCREEN_W * SCREEN_H);
