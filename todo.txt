@@ -12,10 +12,12 @@ CYD-Weather TODO
       AQI/lightning merge — AQI is already a WX MAP layer and the two time
       domains differ (hourly vs seconds).  Five cells at 64 px on WX MAP only.
 
-[ ] 2. Project rename — CYD-Weather-Station → Sentinel (leaning) or TerraSentinel
+[ ] 2. Project rename — undecided; TerraSentinel rejected (too common), Quantum-Sentinel floated but not convincing (2026-12-14)
     - Drop "CYD" for future ports (larger screens, other boards, T-Deck). Both
       names hardware-agnostic, one-word, honest.
     - Do it at v2.0 with the directory/URL change; no page slot.
+    - Rename touches: splash text, README title and User-Agent strings, the repo
+      URL, the 2-USB launcher app name, and the Worker name if it follows.
 
 [ ] 3. AIR page — local AQI + pollutant detail (idea, 2026-12-02)
     - Keyless data confirmed against the home location: Open-Meteo
@@ -42,6 +44,14 @@ CYD-Weather TODO
     - Possible design: hero AQI + category + guidance line, six pollutant tiles,
       24 h AQI bars with the current hour marked and the peak annotated, a
       UV/AOD/EAQI strip, optional pollen line.
+
+[ ] 4. WX MAP point labels are crowded at 10 px (revisit, 2026-12-14)
+    - Temp / rain / smoke labels were converted to Orbitron 10 px with the
+      v1.6.3 type pass; wider glyphs now overprint neighbours in the dense
+      midwest/east clusters.
+    - Option: render just the point labels at the 8 px face (SIGN_XS) while the
+      legend stays 10 px, or thin what gets drawn at low zoom.
+    - No layout change needed for the legend bar.
 
 Worker — /fireballs retired (2026-11-14)
 ----------------------------------------
@@ -816,4 +826,3 @@ v1.2.9
 [x] Improve battery percentage accuracy (partial — Layer 1 done in v1.3.1)
     - Added EMA filter (alpha=0.12), 50-sample ADC averaging
     - Added BATT_SAG_OFFSET_MV, configurable BATT_DIVIDER_RATIO
-
