@@ -69,14 +69,14 @@ static float getMoonPhase() {
 }
 
 static const char* moonPhaseName(float phase) {
-    if (phase < 0.04f || phase > 0.96f) return "New Moon";
-    if (phase < 0.23f) return "Waxing Crescent";
-    if (phase < 0.27f) return "First Quarter";
-    if (phase < 0.48f) return "Waxing Gibbous";
-    if (phase < 0.52f) return "Full Moon";
-    if (phase < 0.73f) return "Waning Gibbous";
-    if (phase < 0.77f) return "Third Quarter";
-    return "Waning Crescent";
+    if (phase < 0.04f || phase > 0.96f) return "NEW MOON";
+    if (phase < 0.23f) return "WAX CRSC";
+    if (phase < 0.27f) return "1ST QTR";
+    if (phase < 0.48f) return "WAX GIBB";
+    if (phase < 0.52f) return "FULL MOON";
+    if (phase < 0.73f) return "WAN GIBB";
+    if (phase < 0.77f) return "3RD QTR";
+    return "WAN CRSC";
 }
 
 static inline uint16_t moonBlend(uint16_t fg, uint16_t bg, uint8_t a) {
@@ -247,9 +247,7 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
         : (1.5f - moonPhase) * 29.53f;
 
     const char *pname = moonPhaseName(moonPhase);
-    // Full phase names at 8 px: 10 px would run past the right edge for
-    // "Waxing Crescent" (107 px centred on x=275).
-    signCenter(tft, pname, MCX, CONTENT_Y + 4, SIGN_XS, g_themeColor, COL_BG);
+    signCenter(tft, pname, MCX, CONTENT_Y + 4, SIGN_SM, g_themeColor, COL_BG);
 
     drawMoonPhase(tft, MCX, MCY, MOON_R, moonPhase);
 
