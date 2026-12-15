@@ -1,6 +1,7 @@
 #include "screen_usgs.h"
 #include "../theme.h"
 #include "../widgets.h"
+#include "../signfont.h"
 #include "../../config/config.h"
 #include "../../modules/location.h"
 #include "../../modules/time_sync.h"
@@ -122,8 +123,9 @@ static void drawQuakeList(TFT_eSPI &tft) {
     const int HEADER_H = 22;
     char hdr[34];
     snprintf(hdr, sizeof(hdr), "M3.5+ QUAKES: %d", s_quakeCount);
-    smallText(tft, hdr, 8, CONTENT_Y + 7, COL_WHITE);
-    smallText(tft, s_sync, SCREEN_W - 6 - smallWidth(tft, s_sync), CONTENT_Y + 7, COL_WHITE);
+    signText(tft, hdr, 8, CONTENT_Y + 5, SIGN_SM, COL_WHITE, COL_BG);
+    signText(tft, s_sync, SCREEN_W - 6 - signWidth(tft, s_sync, SIGN_SM), CONTENT_Y + 5,
+             SIGN_SM, COL_WHITE, COL_BG);
     tft.drawFastHLine(0, CONTENT_Y + HEADER_H - 4, SCREEN_W, g_themeColor);
 
     int perPage = (CONTENT_H - HEADER_H) / QUAKE_ROW_H;
@@ -135,16 +137,16 @@ static void drawQuakeList(TFT_eSPI &tft) {
         int y = curY;
         char magBuf[8];
         snprintf(magBuf, sizeof(magBuf), "M%.1f", s_quakes[i].mag);
-        smallText(tft, magBuf, 4, y + 2, magColor(s_quakes[i].mag));
+        signText(tft, magBuf, 4, y + 2, SIGN_SM, magColor(s_quakes[i].mag), COL_BG);
 
-        smallBegin(tft);
+        signBegin(tft, SIGN_SM);
         int magW = tft.textWidth(magBuf) + 10;
         int dateW = tft.textWidth(s_quakes[i].when);
         int dateX = SCREEN_W - dateW - 4;
         String place = fitText(tft, s_quakes[i].place, dateX - magW - 8);
-        smallEnd(tft);
-        smallText(tft, place.c_str(), magW, y + 2, g_themeColor);
-        smallText(tft, s_quakes[i].when, dateX, y + 2, g_themeColor);
+        signEnd(tft);
+        signText(tft, place.c_str(), magW, y + 2, SIGN_SM, g_themeColor, COL_BG);
+        signText(tft, s_quakes[i].when, dateX, y + 2, SIGN_SM, g_themeColor, COL_BG);
         curY += QUAKE_ROW_H;
     }
 
@@ -167,10 +169,10 @@ void screenUsgsDraw(TFT_eSPI &tft, bool wifiOk) {
     if (s_quakeCount > 0) {
         drawQuakeList(tft);
     } else if (g_usgsPending) {
-        bodyTextCenter(tft, "Fetching USGS...", SCREEN_W / 2, 108, g_themeColor);
+        signCenter(tft, "Fetching USGS...", SCREEN_W / 2, 108, SIGN_MD, g_themeColor, COL_BG);
     } else {
-        bodyTextCenter(tft, wifiOk ? "No quake data" : "USGS offline",
-                       SCREEN_W / 2, 104, g_themeColor);
+        signCenter(tft, wifiOk ? "No quake data" : "USGS offline",
+                   SCREEN_W / 2, 104, SIGN_MD, g_themeColor, COL_BG);
     }
 }
 

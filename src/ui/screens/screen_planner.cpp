@@ -1,6 +1,7 @@
 #include "screen_planner.h"
 #include "../theme.h"
 #include "../widgets.h"
+#include "../signfont.h"
 #include "../../config/config.h"
 #include "../../modules/location.h"
 #include "../../modules/time_sync.h"
@@ -77,18 +78,13 @@ static void minsToHMA(char *out, size_t len, int mins) {
 
 static void drawRow(TFT_eSPI &tft, int y, const char *timeStr,
                     const char *label, const char *note, uint16_t color) {
-    tft.setTextColor(color, COL_BG);
-    tft.setCursor(6, y);
-    tft.print(timeStr);
-
-    tft.setCursor(58, y);
-    tft.print(label);
-
+    // 10 px: at 15 px "12:00a" alone is 59 px and runs past the 52 px time
+    // column into the label, and the notes would overlap the labels.
+    signText(tft, timeStr, 6, y + 1, SIGN_SM, color, COL_BG);
+    signText(tft, label, 58, y + 1, SIGN_SM, color, COL_BG);
     if (note && note[0]) {
-        int nw = tft.textWidth(note);
-        tft.setTextColor(color, COL_BG);
-        tft.setCursor(SCREEN_W - 10 - nw, y);
-        tft.print(note);
+        int nw = signWidth(tft, note, SIGN_SM);
+        signText(tft, note, SCREEN_W - 10 - nw, y + 1, SIGN_SM, color, COL_BG);
     }
 }
 
@@ -98,9 +94,6 @@ void screenPlannerDraw(TFT_eSPI &tft, bool wifiOk) {
     drawTopbar(tft, g_location.valid ? g_location.city : "", "ALMANAC", timeStr, wifiOk);
     drawBottombar(tft, dateStr, 11, 15);
     tft.fillRect(0, CONTENT_Y, SCREEN_W, CONTENT_H, COL_BG);
-
-    // Body text in the same face as the hero numerals.
-    textBodyBegin(tft);
 
     int doy = dayOfYear();
     float latRad = g_location.lat * D2R;
@@ -149,10 +142,7 @@ void screenPlannerDraw(TFT_eSPI &tft, bool wifiOk) {
     if (dayLen > 0) {
         int h = dayLen / 60, m = dayLen % 60;
         snprintf(buf, sizeof(buf), "%dh %02dm of daylight", h, m);
-        tft.setTextColor(COL_WHITE, COL_BG);
-        int tw = tft.textWidth(buf);
-        tft.setCursor((SCREEN_W - tw) / 2, y);
-        tft.print(buf);
+        signCenter(tft, buf, SCREEN_W / 2, y + 1, SIGN_MD, COL_WHITE, COL_BG);
         y += 18;
     }
     tft.drawFastHLine(40, y, SCREEN_W - 80, g_themeColor);
@@ -163,7 +153,6 @@ void screenPlannerDraw(TFT_eSPI &tft, bool wifiOk) {
         y += ROW_H;
     }
 
-    textBodyEnd(tft);
 }
 
 void screenPlannerTap(TFT_eSPI &tft, int16_t x, int16_t y, bool wifiOk) {

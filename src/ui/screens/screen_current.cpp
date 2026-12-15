@@ -2,6 +2,8 @@
 #include "../theme.h"
 #include "../widgets.h"
 #include "../icons.h"
+#include "../signfont.h"
+#include "../sevenseg.h"
 #include "../../config/config.h"
 #include "../../modules/weather.h"
 #include "../../modules/location.h"
@@ -133,7 +135,7 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
     // ── LEFT: weather icon + condition ───────────────────────────────────
     drawWmoIcon(tft, g_current.weather_code, ICX, ICY, ICR, g_themeColor);
     const char *cond = wmoDescription(g_current.weather_code);
-    bodyTextCenter(tft, cond, LEFT_W / 2, ICY + ICR + 5, g_themeColor);
+    signCenter(tft, cond, LEFT_W / 2, ICY + ICR, SIGN_MD, g_themeColor, COL_BG);
 
     // ── LEFT: HI / LO in font 7 (7-seg, same style as main temp) ────────
     // Positions tight-fit for ICR=24: condY ends at ~96, loVal ends at ~215
@@ -144,42 +146,38 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
 
     char numBuf[8];
 
-    // HI value with label left-centered
-    heroNumBegin(tft, COL_WHITE, COL_BG);
-    snprintf(numBuf, sizeof(numBuf), "%d", (int)roundf(g_current.today_max));
-    int hiW = tft.textWidth(numBuf);
+    // HI value: seven-segment digits at the height of the old AA numerals.
+    char hiBuf[8];
+    snprintf(hiBuf, sizeof(hiBuf), "%d", (int)roundf(g_current.today_max));
+    int hiW = sevenSegWidth(46, hiBuf);
     int hiX = (LEFT_W - hiW) / 2;
-    heroNumDraw(tft, numBuf, hiX, hiValY, COL_WHITE, COL_BG, 0);
-    heroNumEnd(tft);
-
-    int hlw = smallWidth(tft, "HI");
+    sevenSegDraw(tft, hiBuf, hiX, hiValY + 1, 46, COL_WHITE, COL_BG);
+    snprintf(numBuf, sizeof(numBuf), "%d", (int)roundf(g_current.today_max));
+    int hlw = signWidth(tft, "HI", SIGN_SM);
     int hiLblX = hiX - hlw - 4;
     if (hiLblX < 0) hiLblX = 0;
-    smallText(tft, "HI", hiLblX, hiValY + tempLblDy, g_themeColor);
+    signText(tft, "HI", hiLblX, hiValY + tempLblDy, SIGN_SM, g_themeColor, COL_BG);
 
     // LO value with label left-centered
-    heroNumBegin(tft, COL_WHITE, COL_BG);
-    snprintf(numBuf, sizeof(numBuf), "%d", (int)roundf(g_current.today_min));
-    int loW = tft.textWidth(numBuf);
+    char loBuf[8];
+    snprintf(loBuf, sizeof(loBuf), "%d", (int)roundf(g_current.today_min));
+    int loW = sevenSegWidth(46, loBuf);
     int loX = (LEFT_W - loW) / 2;
-    heroNumDraw(tft, numBuf, loX, loValY, COL_WHITE, COL_BG, 0);
-    heroNumEnd(tft);
-
-    int llw = smallWidth(tft, "LO");
+    sevenSegDraw(tft, loBuf, loX, loValY + 1, 46, COL_WHITE, COL_BG);
+    snprintf(numBuf, sizeof(numBuf), "%d", (int)roundf(g_current.today_min));
+    int llw = signWidth(tft, "LO", SIGN_SM);
     int loLblX = loX - llw - 4;
     if (loLblX < 0) loLblX = 0;
-    smallText(tft, "LO", loLblX, loValY + tempLblDy, g_themeColor);
+    signText(tft, "LO", loLblX, loValY + tempLblDy, SIGN_SM, g_themeColor, COL_BG);
 
     // RIGHT: large temperature
     char buf[24];
     snprintf(buf, sizeof(buf), "%d", (int)roundf(g_current.temp));
     // Keep a 3-character value (-12, 102) clear of the moon column at x=253.
-    heroNumBegin(tft, COL_WHITE, COL_BG);
-    int tw = tft.textWidth(buf);
+    int tw = sevenSegWidth(47, buf);
     int tx = DX;
     if (tx + tw > 240) tx = 240 - tw;
-    heroNumDraw(tft, buf, tx, CONTENT_Y + 12, COL_WHITE, COL_BG, COL_THEME_DIM);
-    heroNumEnd(tft);
+    sevenSegDraw(tft, buf, tx, CONTENT_Y + 13, 47, COL_WHITE, COL_BG);
     // Unit in the 26 px face, baseline-aligned with the 48 px digits: a 16 px
     // "°F" floating at the top of the numeral read as a stray superscript. The
     // 26 px font has no degree glyph (0xB0 prints blank), so the ring is drawn.
@@ -213,10 +211,11 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
 
     char flBuf[40];
     snprintf(flBuf, sizeof(flBuf), "%s ", flLabel);
-    int lw = bodyText(tft, flBuf, DX, CONTENT_Y + 64, g_themeColor);
-    snprintf(buf, sizeof(buf), "%d\xB0", (int)roundf(flValue));
-    int fw = bodyText(tft, buf, DX + lw, CONTENT_Y + 64, COL_WHITE);
-    bodyText(tft, "F", DX + lw + fw, CONTENT_Y + 64, g_themeColor);
+    if (flBuf[0] >= 'a' && flBuf[0] <= 'z') flBuf[0] = (char)(flBuf[0] - 'a' + 'A');
+    int lw = signText(tft, flBuf, DX, CONTENT_Y + 68, SIGN_SM, g_themeColor, COL_BG);
+    snprintf(buf, sizeof(buf), "%d", (int)roundf(flValue));
+    int fw = signText(tft, buf, DX + lw, CONTENT_Y + 65, SIGN_BAR, COL_WHITE, COL_BG);
+    signText(tft, "\xC2\xB0""F", DX + lw + fw, CONTENT_Y + 65, SIGN_BAR, g_themeColor, COL_BG);
 
     // Separator
     tft.drawFastHLine(DX, CONTENT_Y + 84, DW, COL_THEME_DIM);
@@ -230,13 +229,13 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
         : (1.5f - moonPhase) * 29.53f;
 
     const char *pname = moonPhaseName(moonPhase);
-    smallTextCenter(tft, pname, MCX, CONTENT_Y + 6, COL_WHITE);
+    signCenter(tft, pname, MCX, CONTENT_Y + 4, SIGN_SM, g_themeColor, COL_BG);
 
     drawMoonPhase(tft, MCX, MCY, MOON_R, moonPhase);
 
     // Illumination % — FONT_MD for readability
     snprintf(buf, sizeof(buf), "%d%%", illumPct);
-    bodyTextCenter(tft, buf, MCX, MCY + MOON_R + 5, COL_WHITE);
+    signCenter(tft, buf, MCX, MCY + MOON_R + 6, SIGN_BAR, COL_WHITE, COL_BG);
 
     // ── Stats: 2-col × 4-row, label(FONT_SM) + value(FONT_MD) ────
     // SLH=26 fills separator→content-bottom: 4×26=104, y=111→215
@@ -280,11 +279,11 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
         int vy = ly + 8;
 
         // Left column
-        smallText(tft, left[i].label, SCL, ly, g_themeColor);
-        bodyText(tft, left[i].val, SCL, vy, COL_WHITE);
+        signText(tft, left[i].label, SCL, ly - 2, SIGN_SM, g_themeColor, COL_BG);
+        signText(tft, left[i].val, SCL, vy + 2, SIGN_BAR, COL_WHITE, COL_BG);
 
         // Right column
-        smallText(tft, right[i].label, SCR, ly, g_themeColor);
-        bodyText(tft, right[i].val, SCR, vy, COL_WHITE);
+        signText(tft, right[i].label, SCR, ly - 2, SIGN_SM, g_themeColor, COL_BG);
+        signText(tft, right[i].val, SCR, vy + 2, SIGN_BAR, COL_WHITE, COL_BG);
     }
 }

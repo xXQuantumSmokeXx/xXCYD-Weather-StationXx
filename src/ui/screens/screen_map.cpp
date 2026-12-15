@@ -2,6 +2,7 @@
 #include "../theme.h"
 #include "../theme_color.h"
 #include "../widgets.h"
+#include "../signfont.h"
 #include "../us_map_data.h"
 #include "../../config/config.h"
 #include "../../config/nvs_config.h"
@@ -304,7 +305,7 @@ static void drawLegendCell(TFT_eSPI &tft, int idx, const char *label,
     char buf[16];
     if (on) snprintf(buf, sizeof(buf), "%s %s", label, count);
     else    snprintf(buf, sizeof(buf), "%s -", label);
-    tft.setTextFont(FONT_SM);
+    signBegin(tft, SIGN_SM);
     int total = LEGEND_ICON + LEGEND_GAP + tft.textWidth(buf);
     int bx = x + (LEGEND_CELL - total) / 2;      // evenly spaced within the cell
     int cy = LEGEND_Y + LEGEND_H / 2;
@@ -325,8 +326,9 @@ static void drawLegendCell(TFT_eSPI &tft, int idx, const char *label,
     }
 
     tft.setTextColor(textCol, COL_BG);
-    tft.setCursor(bx + LEGEND_ICON + LEGEND_GAP, LEGEND_Y + (LEGEND_H - 8) / 2);
+    tft.setCursor(bx + LEGEND_ICON + LEGEND_GAP, LEGEND_Y + (LEGEND_H - 8) / 2 - 2);
     tft.print(buf);
+    signEnd(tft);
 }
 
 // Hairline between cells so four labels read as four buttons, and a rule
@@ -340,7 +342,7 @@ static void drawLegendFrame(TFT_eSPI &tft) {
 }
 
 static void drawStatus(TFT_eSPI &tft, const char *msg) {
-    bodyTextCenter(tft, msg, SCREEN_W / 2, MAP_Y0 + 78, g_themeColor);
+    signCenter(tft, msg, SCREEN_W / 2, MAP_Y0 + 78, SIGN_MD, g_themeColor, COL_BG);
 }
 
 // ── Fetch ───────────────────────────────────────────────────────────────────

@@ -1,6 +1,7 @@
-#include "screen_outages.h"
+﻿#include "screen_outages.h"
 #include "../theme.h"
 #include "../widgets.h"
+#include "../signfont.h"
 #include "../../config/config.h"
 #include "../../modules/location.h"
 #include "../../modules/time_sync.h"
@@ -20,7 +21,7 @@
 #define X0 6
 #define X1 (SCREEN_W - 6)
 
-// ── Data ───────────────────────────────────────────────────────────────────
+// â”€â”€ Data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 struct OutSeries {
     int32_t now, ago, peak, delta;
     int8_t  dir;          // -1 falling, 0 steady, 1 rising
@@ -44,12 +45,12 @@ static OutStateRow s_states[4];
 static int        s_stateCount = 0;
 static char       s_source[20] = "";
 
-static unsigned long s_attemptMs = 0;   // last fetch attempt — success or fail
+static unsigned long s_attemptMs = 0;   // last fetch attempt â€” success or fail
 static bool          s_forceRefresh = false;
 static char          s_sync[20] = "Updated --:--";
 bool g_outagesPending = false;
 
-// ── Helpers ─────────────────────────────────────────────────────────────────
+// â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 static void copyFit(const char *src, char *dst, size_t len) {
     if (!src || len == 0) return;
     strncpy(dst, src, len - 1);
@@ -100,7 +101,7 @@ static bool readSeries(JsonVariant v, OutSeries &s) {
     return true;
 }
 
-// ── Fetch from Quantum-Meteor Worker ────────────────────────────────────────
+// â”€â”€ Fetch from Quantum-Meteor Worker â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 bool outagesFetch(bool wifiOk) {
     if (!wifiOk || !WiFi.isConnected()) return false;
 
@@ -153,7 +154,7 @@ bool outagesFetch(bool wifiOk) {
     char source[20] = "";
     copyFit((const char*)(doc["source"] | ""), source, sizeof(source));
 
-    if (!hasNat) return false;   // nothing usable — keep the previous data
+    if (!hasNat) return false;   // nothing usable â€” keep the previous data
 
     s_nat = nat;
     s_hasNat = hasNat;
@@ -172,7 +173,7 @@ bool outagesFetch(bool wifiOk) {
     return true;
 }
 
-// ── Draw helpers ────────────────────────────────────────────────────────────
+// â”€â”€ Draw helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 static void drawDelta(TFT_eSPI &tft, const OutSeries &s, int y) {
     char mag[12], txt[18];
     int32_t m = s.delta < 0 ? -s.delta : s.delta;
@@ -183,9 +184,9 @@ static void drawDelta(TFT_eSPI &tft, const OutSeries &s, int y) {
     else                snprintf(txt, sizeof(txt), "flat");
 
     uint16_t col = (s.dir > 0) ? COL_AMBER : (s.dir < 0 ? 0x07E0u : g_themeColor);
-    int tw = smallWidth(tft, txt);
+    int tw = signWidth(tft, txt, SIGN_SM);
     int tx = X1 - tw;
-    smallText(tft, txt, tx, y, col);
+    signText(tft, txt, tx, y - 2, SIGN_SM, col, COL_BG);
 
     int cx = tx - 7;
     int cy = y + 4;
@@ -195,7 +196,7 @@ static void drawDelta(TFT_eSPI &tft, const OutSeries &s, int y) {
 
 // One 24 h block: label + delta on the top row, bars, then now/peak.
 static void drawChart(TFT_eSPI &tft, const OutSeries &s, const char *label, int y, int barH) {
-    smallText(tft, label, X0, y, g_themeColor);
+    signText(tft, label, X0, y - 2, SIGN_SM, g_themeColor, COL_BG);
     drawDelta(tft, s, y);
 
     int barTop = y + 12;
@@ -217,9 +218,8 @@ static void drawChart(TFT_eSPI &tft, const OutSeries &s, const char *label, int 
             tft.fillRect(x, barBot - bh, bw, bh, c);
         }
     } else {
-        tft.setTextFont(FONT_SM);
-        tft.setTextColor(g_themeColor, COL_BG);
-        smallText(tft, "no 24h history", X0, barTop + barH / 2 - 4, g_themeColor);
+        signText(tft, "no 24h history", X0, barTop + barH / 2 - 6, SIGN_SM,
+                 g_themeColor, COL_BG);
     }
 
     char nowBuf[12], peakBuf[12], txt[24];
@@ -227,11 +227,11 @@ static void drawChart(TFT_eSPI &tft, const OutSeries &s, const char *label, int 
     fmtShort(s.peak, peakBuf, sizeof(peakBuf));
 
     snprintf(txt, sizeof(txt), "%s now", nowBuf);
-    bodyText(tft, txt, X0, barBot + 3, COL_WHITE);
+    signText(tft, txt, X0, barBot + 4, SIGN_MD, COL_WHITE, COL_BG);
 
     snprintf(txt, sizeof(txt), "peak %s", peakBuf);
-    int pw = bodyWidth(tft, txt);
-    bodyText(tft, txt, X1 - pw, barBot + 3, g_themeColor);
+    int pw = signWidth(tft, txt, SIGN_MD);
+    signText(tft, txt, X1 - pw, barBot + 4, SIGN_MD, g_themeColor, COL_BG);
 }
 
 static void drawOutHeader(TFT_eSPI &tft) {
@@ -243,9 +243,10 @@ static void drawOutHeader(TFT_eSPI &tft) {
     } else {
         copyFit("REPORTED OUT: --", hdr, sizeof(hdr));
     }
-    smallText(tft, hdr, 8, CONTENT_Y + 7, COL_WHITE);
+    signText(tft, hdr, 8, CONTENT_Y + 5, SIGN_SM, COL_WHITE, COL_BG);
 
-    smallText(tft, s_sync, SCREEN_W - 6 - smallWidth(tft, s_sync), CONTENT_Y + 7, COL_WHITE);
+    signText(tft, s_sync, SCREEN_W - 6 - signWidth(tft, s_sync, SIGN_SM), CONTENT_Y + 5,
+             SIGN_SM, COL_WHITE, COL_BG);
 
     tft.drawFastHLine(0, CONTENT_Y + HEADER_H - 4, SCREEN_W, g_themeColor);
 }
@@ -257,14 +258,14 @@ static void drawOutTotals(TFT_eSPI &tft, int y) {
     fmtComma(s_counties, b, sizeof(b));
 
     snprintf(line, sizeof(line), "%s incidents", a);
-    bodyText(tft, line, X0, y, COL_WHITE);
+    signText(tft, line, X0, y + 1, SIGN_MD, COL_WHITE, COL_BG);
 
-    // Source tag on the right — ODIN's coverage is participating utilities
+    // Source tag on the right â€” ODIN's coverage is participating utilities
     // only, so the figure must not read as a national total.
     if (s_counties > 0) snprintf(line, sizeof(line), "%s counties", b);
     else                copyFit(s_source, line, sizeof(line));
-    int w = bodyWidth(tft, line);
-    bodyText(tft, line, X1 - w, y, g_themeColor);
+    int w = signWidth(tft, line, SIGN_MD);
+    signText(tft, line, X1 - w, y + 1, SIGN_MD, g_themeColor, COL_BG);
 
     int x = X0;
     tft.setTextColor(g_themeColor, COL_BG);
@@ -273,16 +274,14 @@ static void drawOutTotals(TFT_eSPI &tft, int y) {
             char o[12], cell[24];
             fmtShort(s_states[i].out, o, sizeof(o));
             snprintf(cell, sizeof(cell), "%s %s", s_states[i].abbr, o);
-            x += bodyText(tft, cell, x, y + 19, g_themeColor) + 10;
+            x += signText(tft, cell, x, y + 25, SIGN_MD, g_themeColor, COL_BG) + 10;
         }
     } else {
-        tft.setTextFont(FONT_SM);
-        tft.setTextColor(g_themeColor, COL_BG);
-        smallText(tft, "source: DOE/ORNL", X0, y + 21, g_themeColor);
+        signText(tft, "source: DOE/ORNL", X0, y + 19, SIGN_SM, g_themeColor, COL_BG);
     }
 }
 
-// ── Screen ─────────────────────────────────────────────────────────────────
+// â”€â”€ Screen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 void screenOutagesDraw(TFT_eSPI &tft, bool wifiOk) {
     char timeStr[10]; timeGetShort(timeStr);
     char dateStr[28]; timeGetDateLong(dateStr, sizeof(dateStr));
@@ -296,9 +295,9 @@ void screenOutagesDraw(TFT_eSPI &tft, bool wifiOk) {
     if (doFetch) triggerOutagesFetch();
 
     if (!s_hasNat) {
-        bodyTextCenter(tft, g_outagesPending ? "Fetching outages..."
-                      : (wifiOk ? "No outage data available" : "Outages offline"),
-                       SCREEN_W / 2, 108, g_themeColor);
+        signCenter(tft, g_outagesPending ? "Fetching outages..."
+                  : (wifiOk ? "No outage data available" : "Outages offline"),
+                  SCREEN_W / 2, 108, SIGN_MD, g_themeColor, COL_BG);
         return;
     }
 
@@ -316,9 +315,7 @@ void screenOutagesDraw(TFT_eSPI &tft, bool wifiOk) {
     } else {
         drawChart(tft, s_nat, "NATIONAL 24H", 45, 42);
 
-        tft.setTextFont(FONT_SM);
-        tft.setTextColor(g_themeColor, COL_BG);
-        smallText(tft, "Local state unavailable", X0, 124, g_themeColor);
+        signText(tft, "Local state unavailable", X0, 124, SIGN_SM, g_themeColor, COL_BG);
     }
 
     tft.drawFastHLine(0, 168, SCREEN_W, COL_THEME_DIM);
@@ -334,5 +331,5 @@ void screenOutagesTap(TFT_eSPI &tft, int16_t x, int16_t y, bool wifiOk) {
 }
 
 void screenOutagesSwipe(int dir) {
-    (void)dir;   // single-glance screen — no scrolling
+    (void)dir;   // single-glance screen â€” no scrolling
 }

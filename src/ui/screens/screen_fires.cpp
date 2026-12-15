@@ -1,6 +1,7 @@
 #include "screen_fires.h"
 #include "../theme.h"
 #include "../widgets.h"
+#include "../signfont.h"
 #include "../../config/config.h"
 #include "../../modules/location.h"
 #include "../../modules/time_sync.h"
@@ -213,8 +214,9 @@ static void drawFireList(TFT_eSPI &tft) {
     const int HEADER_H = 22;
     char hdr[32];
     snprintf(hdr, sizeof(hdr), "OPEN WILDFIRES: %d", s_fireCount);
-    smallText(tft, hdr, 8, CONTENT_Y + 7, COL_WHITE);
-    smallText(tft, s_sync, SCREEN_W - 6 - smallWidth(tft, s_sync), CONTENT_Y + 7, COL_WHITE);
+    signText(tft, hdr, 8, CONTENT_Y + 5, SIGN_SM, COL_WHITE, COL_BG);
+    signText(tft, s_sync, SCREEN_W - 6 - signWidth(tft, s_sync, SIGN_SM), CONTENT_Y + 5,
+             SIGN_SM, COL_WHITE, COL_BG);
     tft.drawFastHLine(0, CONTENT_Y + HEADER_H - 4, SCREEN_W, g_themeColor);
 
     int perPage = (CONTENT_H - HEADER_H) / FIRE_ROW_H;
@@ -224,13 +226,13 @@ static void drawFireList(TFT_eSPI &tft) {
     for (int i = s_scrollOff; i < s_fireCount; i++) {
         if (curY + FIRE_ROW_H > bottomY) break;
         int y = curY;
-        smallBegin(tft);
+        signBegin(tft, SIGN_SM);
         int dateW = tft.textWidth(s_fires[i].when);
         int dateX = SCREEN_W - dateW - 4;
         String title = fitText(tft, s_fires[i].title, dateX - 6);
-        smallEnd(tft);
-        smallText(tft, title.c_str(), 4, y + 2, g_themeColor);
-        smallText(tft, s_fires[i].when, dateX, y + 2, g_themeColor);
+        signEnd(tft);
+        signText(tft, title.c_str(), 4, y + 2, SIGN_SM, g_themeColor, COL_BG);
+        signText(tft, s_fires[i].when, dateX, y + 2, SIGN_SM, g_themeColor, COL_BG);
         curY += FIRE_ROW_H;
     }
 
@@ -253,10 +255,10 @@ void screenFiresDraw(TFT_eSPI &tft, bool wifiOk) {
     if (s_fireCount > 0) {
         drawFireList(tft);
     } else if (g_firesPending) {
-        bodyTextCenter(tft, "Fetching fires...", SCREEN_W / 2, 108, g_themeColor);
+        signCenter(tft, "Fetching fires...", SCREEN_W / 2, 108, SIGN_MD, g_themeColor, COL_BG);
     } else {
-        bodyTextCenter(tft, wifiOk ? "No open wildfire data" : "Fires offline",
-                       SCREEN_W / 2, 104, g_themeColor);
+        signCenter(tft, wifiOk ? "No open wildfire data" : "Fires offline",
+                   SCREEN_W / 2, 104, SIGN_MD, g_themeColor, COL_BG);
     }
 }
 

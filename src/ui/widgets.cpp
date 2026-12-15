@@ -1,5 +1,6 @@
 #include "widgets.h"
 #include "theme.h"
+#include "signfont.h"
 #include "../config/config.h"
 #include "../modules/brightness.h"
 #include "../fonts/num_hero.h"
@@ -23,33 +24,30 @@ void drawTopbar(TFT_eSPI &tft, const char *city, const char *screenLabel, const 
     // One row past the border: an uncleared 1 px strip shows ghost text from the
     // previous page along the edge of the bar.
     tft.fillRect(0, 0, SCREEN_W, TOPBAR_H + 1, COL_BG);
-    textBodyBegin(tft);
+    signBegin(tft, SIGN_BAR);
 
     // ── City — left, shifted inside corner bracket ────────────────────────
     // Drawn first so themed border elements on top cover any text overflow
     if (city && city[0]) {
-        tft.setTextFont(FONT_MD);
         tft.setTextColor(COL_WHITE, COL_BG);
-        tft.setCursor(TK_H + 3, 3);
+        tft.setCursor(TK_H + 3, 6);
         tft.print(city);
     }
 
     // ── Time — right, shifted inside corner bracket ───────────────────────
-    tft.setTextFont(FONT_MD);
     int tw = tft.textWidth(timeStr);
     tft.setTextColor(COL_WHITE, COL_BG);
     int timeX = SCREEN_W - tw - TK_H - 3;
     if (timeX < 160) timeX = 160;   // prevent leftward collision with label
-    tft.setCursor(timeX, 3);
+    tft.setCursor(timeX, 6);
     tft.print(timeStr);
 
     // ── Screen label — centered, white ─────────────────────────────────────
     if (screenLabel && screenLabel[0]) {
-        tft.setTextFont(FONT_MD);
         tft.setTextColor(COL_WHITE, COL_BG);
         int lw = tft.textWidth(screenLabel);
         int lx = (SCREEN_W - lw) / 2;
-        tft.setCursor(lx, 3);
+        tft.setCursor(lx, 6);
         tft.print(screenLabel);
     }
 
@@ -68,29 +66,28 @@ void drawTopbar(TFT_eSPI &tft, const char *city, const char *screenLabel, const 
         int lx = (SCREEN_W - lw) / 2;
         drawLabelTicks(tft, lx, lw);
     }
-    textBodyEnd(tft);
+    signEnd(tft);
 }
 
 void drawBottombar(TFT_eSPI &tft, const char *label, int activeScreen, int totalScreens) {
     int y0 = SCREEN_H - BOTBAR_H;
     tft.fillRect(0, y0 - 1, SCREEN_W, BOTBAR_H + 1, COL_BG);
-    textBodyBegin(tft);
+    signBegin(tft, SIGN_BAR);
 
     int my = y0 + BOTBAR_H / 2;
 
     // ── Navigation arrows — drawn first so border elements cover overflow ─
-    tft.setTextFont(FONT_MD);
     int arrowW = tft.textWidth(">");
 
     uint16_t lCol = g_themeColor;  // always active — screens wrap around
     tft.setTextColor(lCol, COL_BG);
-    tft.setCursor(TK_H + 2, my - 8);
+    tft.setCursor(TK_H + 2, my - 6);
     tft.print("<");
 
     int rarrowX = SCREEN_W - TK_H - 2 - arrowW;
     uint16_t rCol = g_themeColor;  // always active — screens wrap around
     tft.setTextColor(rCol, COL_BG);
-    tft.setCursor(rarrowX, my - 8);
+    tft.setCursor(rarrowX, my - 6);
     tft.print(">");
 
     // ── Battery % — just left of right arrow ──────────────────────────────
@@ -98,10 +95,9 @@ void drawBottombar(TFT_eSPI &tft, const char *label, int activeScreen, int total
     if (batt >= 0) {
         char bbuf[8];
         snprintf(bbuf, sizeof(bbuf), "%d%%", batt);
-        tft.setTextFont(FONT_MD);
         int bw = tft.textWidth(bbuf);
         tft.setTextColor(COL_WHITE, COL_BG);
-        tft.setCursor(rarrowX - bw - 4, my - 8);
+        tft.setCursor(rarrowX - bw - 4, my - 6);
         tft.print(bbuf);
     }
 
@@ -132,21 +128,19 @@ void drawBottombar(TFT_eSPI &tft, const char *label, int activeScreen, int total
             memcpy(dayBuf, label, dayLen);
             dayBuf[dayLen] = '\0';
 
-            tft.setTextFont(FONT_MD);
             tft.setTextColor(COL_WHITE, COL_BG);
-            tft.setCursor(TK_H + 2 + arrowW + 6, my - 8);
+            tft.setCursor(TK_H + 2 + arrowW + 6, my - 6);
             tft.print(dayBuf);
 
             // Rest of date ("Mon DD, YYYY") — centered
             const char *rest = comma + 2;  // skip ", "
             int rw = tft.textWidth(rest);
-            tft.setCursor((SCREEN_W - rw) / 2, my - 8);
+            tft.setCursor((SCREEN_W - rw) / 2, my - 6);
             tft.print(rest);
         } else {
-            tft.setTextFont(FONT_MD);
             tft.setTextColor(COL_WHITE, COL_BG);
             int lw = tft.textWidth(label);
-            tft.setCursor((SCREEN_W - lw) / 2, my - 8);
+            tft.setCursor((SCREEN_W - lw) / 2, my - 6);
             tft.print(label);
         }
     }
@@ -159,7 +153,7 @@ void drawBottombar(TFT_eSPI &tft, const char *label, int activeScreen, int total
     tft.drawFastVLine(0,              SCREEN_H - TK_V, TK_V, g_themeColor);
     tft.drawFastHLine(SCREEN_W - TK_H, SCREEN_H - 1, TK_H, g_themeColor);
     tft.drawFastVLine(SCREEN_W - 1,    SCREEN_H - TK_V, TK_V, g_themeColor);
-    textBodyEnd(tft);
+    signEnd(tft);
 }
 
 void drawTopbarTime(TFT_eSPI &tft, const char *timeStr, const char *screenLabel) {
@@ -169,32 +163,30 @@ void drawTopbarTime(TFT_eSPI &tft, const char *timeStr, const char *screenLabel)
     // y=20, so it also erases the label ticks and the right corner bracket —
     // both are redrawn below.
     tft.fillRect(155, 0, SCREEN_W - 155, TOPBAR_H - 1, COL_BG);
-    textBodyBegin(tft);
+    signBegin(tft, SIGN_BAR);
 
     // Redraw centered screen label
     if (screenLabel && screenLabel[0]) {
-        tft.setTextFont(FONT_MD);
         tft.setTextColor(COL_WHITE, COL_BG);
         int lw = tft.textWidth(screenLabel);
         int lx = (SCREEN_W - lw) / 2;
-        tft.setCursor(lx, 3);
+        tft.setCursor(lx, 6);
         tft.print(screenLabel);
         drawLabelTicks(tft, lx, lw);
     }
 
     // Draw time — right side
-    tft.setTextFont(FONT_MD);
     int tw = tft.textWidth(timeStr);
     tft.setTextColor(COL_WHITE, COL_BG);
     int timeX = SCREEN_W - tw - TK_H - 3;
     if (timeX < 160) timeX = 160;
-    tft.setCursor(timeX, 3);
+    tft.setCursor(timeX, 6);
     tft.print(timeStr);
 
     // Redraw right-side corner ticks
     tft.drawFastHLine(SCREEN_W - TK_H, 0, TK_H, g_themeColor);
     tft.drawFastVLine(SCREEN_W - 1,    0, TK_V, g_themeColor);
-    textBodyEnd(tft);
+    signEnd(tft);
 }
 
 // ── Hero numerals ────────────────────────────────────────────────────────
@@ -336,15 +328,12 @@ void smallBegin(TFT_eSPI &tft) { tft.setTextFont(FONT_SM); }
 void smallEnd(TFT_eSPI &tft)   { (void)tft; }
 
 int tinyWidth(TFT_eSPI &tft, const char *s) {
-    tft.setTextFont(FONT_SM);
-    return tft.textWidth(s);
+    return signWidth(tft, s, SIGN_XS);
 }
 
 int tinyText(TFT_eSPI &tft, const char *s, int x, int y, uint16_t fg, uint16_t bg) {
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(fg, bg);
-    int w = tft.textWidth(s);
-    tft.setCursor(x, y);
-    tft.print(s);
-    return w;
+    // SETTINGS only. 8 px Orbitron: the 10 px face pushed "SLEEP 12AM" (77 px)
+    // past the 64 px button and the schedule row into the right-hand column.
+    // Nudged up 2 px so the ink lands where the 8 px bitmap glyphs used to.
+    return signText(tft, s, x, y - 2, SIGN_XS, fg, bg);
 }

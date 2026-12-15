@@ -1,6 +1,8 @@
 #include "screen_ews.h"
 #include "../theme.h"
 #include "../widgets.h"
+#include "../signfont.h"
+#include "../sevenseg.h"
 #include "../../config/config.h"
 #include "../../modules/location.h"
 #include "../../modules/time_sync.h"
@@ -147,12 +149,12 @@ void screenEwsDraw(TFT_eSPI &tft, bool wifiOk) {
     }
 
     if (!s_fetchedOnce && g_ewsPending) {
-        bodyTextCenter(tft, "Fetching AEWS data...", SCREEN_W / 2, 108, g_themeColor);
+        signCenter(tft, "Fetching AEWS data...", SCREEN_W / 2, 108, SIGN_MD, g_themeColor, COL_BG);
         return;
     }
 
     if (!s_fetchedOnce && !wifiOk) {
-        bodyTextCenter(tft, "AEWS offline", SCREEN_W / 2, 104, g_themeColor);
+        signCenter(tft, "AEWS offline", SCREEN_W / 2, 104, SIGN_MD, g_themeColor, COL_BG);
         return;
     }
 
@@ -163,22 +165,25 @@ void screenEwsDraw(TFT_eSPI &tft, bool wifiOk) {
 
     // Subtitle
     const char *sub = "APOCALYPSE EARLY WARNING SYSTEM";
-    smallTextCenter(tft, sub, cx, y, g_themeColor);
+    signCenter(tft, sub, cx, y - 2, SIGN_SM, g_themeColor, COL_BG);
 
     // ── Big level number ──────────────────────────────────────────────────
     y += 14;
     char lvl[4]; snprintf(lvl, sizeof(lvl), "%d", s_level);
-    heroNumBegin(tft, lc, COL_BG);
-    int lw = tft.textWidth(lvl);
-    heroNumDraw(tft, lvl, cx - lw / 2, y, lc, COL_BG, COL_THEME_DIM);
-    heroNumEnd(tft);
 
-    // "/5" alongside
-    bodyLarge(tft, "/5", cx + lw / 2 + 6, y + 18, lc);
+    // Centre the "N/5" unit by its ink: a 7-seg "1" only lights the right
+    // verticals, so centring the glyph box pushed the whole unit left.
+    const char *slash5 = "/5";
+    int inkL = sevenSegInkX0(47, lvl), inkR = sevenSegInkX1(47, lvl);
+    int sw = signWidth(tft, slash5, SIGN_LG);
+    int total = (inkR - inkL) + 6 + sw;
+    int lx = cx - total / 2 - inkL;
+    sevenSegDraw(tft, lvl, lx, y + 1, 47, lc, COL_BG);
+    signText(tft, slash5, lx + inkR + 6, y + 16, SIGN_LG, lc, COL_BG);
 
     // ── Alert status word ─────────────────────────────────────────────────
     y += 52;
-    bodyLargeCenter(tft, s_alert, cx, y, lc);
+    signCenter(tft, s_alert, cx, y - 2, SIGN_LG, lc, COL_BG);
 
     // ── Z-score ───────────────────────────────────────────────────────────
     // 31 px clears the 26 px status word above (its ink hangs 4 px below the
@@ -186,7 +191,7 @@ void screenEwsDraw(TFT_eSPI &tft, bool wifiOk) {
     y += 31;
     char zbuf[16];
     snprintf(zbuf, sizeof(zbuf), "%+.2f z", (double)s_zScore);
-    bodyTextCenter(tft, zbuf, cx, y, COL_WHITE);
+    signCenter(tft, zbuf, cx, y + 1, SIGN_MD, COL_WHITE, COL_BG);
 
     // ── Divider ───────────────────────────────────────────────────────────
     y += 17;
@@ -195,11 +200,11 @@ void screenEwsDraw(TFT_eSPI &tft, bool wifiOk) {
     // ── Stats (two rows, two columns) ────────────────────────────────────
     y += 8;
     const int col1x = 16;
-    const int col2x = 168;
+    const int col2x = 160;
 
     auto drawStatRow = [&](int x, const char *label, const char *value, uint16_t vcol) {
-        int lw2 = bodyText(tft, label, x, y, g_themeColor);
-        bodyText(tft, value, x + lw2 + 6, y, vcol);
+        int lw2 = signText(tft, label, x, y + 1, SIGN_MD, g_themeColor, COL_BG);
+        signText(tft, value, x + lw2 + 6, y + 1, SIGN_MD, vcol, COL_BG);
     };
 
     char buf[16];
@@ -225,15 +230,18 @@ void screenEwsDraw(TFT_eSPI &tft, bool wifiOk) {
     y += 24;
     char upd[64];
     snprintf(upd, sizeof(upd), "Updated %s", s_updated);
-    smallText(tft, upd, 16, y, g_themeColor);
+    signText(tft, upd, 16, y + 3, SIGN_SM, g_themeColor, COL_BG);
 
     // Credit under the right-hand stat column (Deviation). No second timestamp:
     // at 8 px there is no room for it beside the credit, and it duplicated the
     // "Updated" clock anyway.
-    smallText(tft, "ADS-B Exchange", col2x, y, g_themeColor);
+    // 10 px Orbitron is 108 px wide: at col2x=168 it ran into the right-aligned
+    // sync time, so the credit starts where the Update text leaves room.
+    signText(tft, "ADS-B Exchange", 150, y + 3, SIGN_SM, g_themeColor, COL_BG);
     // Worker sync time, bare and right-aligned: fits in the space after the
     // credit (a "SYNC " prefix does not).
-    smallText(tft, s_sync, SCREEN_W - 10 - smallWidth(tft, s_sync), y, g_themeColor);
+    signText(tft, s_sync, SCREEN_W - 10 - signWidth(tft, s_sync, SIGN_SM), y + 3,
+             SIGN_SM, g_themeColor, COL_BG);
 }
 
 // ── Tap — force refresh ──────────────────────────────────────────────────────

@@ -1,6 +1,7 @@
 #include "screen_news.h"
 #include "../theme.h"
 #include "../widgets.h"
+#include "../signfont.h"
 #include "../../config/config.h"
 #include "../../modules/location.h"
 #include "../../modules/time_sync.h"
@@ -191,8 +192,9 @@ static void splitTitle(TFT_eSPI &tft, const char *title, int maxPx, String &line
 static void drawNewsList(TFT_eSPI &tft) {
     char hdr[32];
     snprintf(hdr, sizeof(hdr), "BREAKING NEWS %d", s_count);
-    smallText(tft, hdr, NEWS_MARGIN, CONTENT_Y + 7, COL_WHITE);
-    smallText(tft, s_sync, SCREEN_W - 6 - smallWidth(tft, s_sync), CONTENT_Y + 7, COL_WHITE);
+    signText(tft, hdr, NEWS_MARGIN, CONTENT_Y + 5, SIGN_SM, COL_WHITE, COL_BG);
+    signText(tft, s_sync, SCREEN_W - 6 - signWidth(tft, s_sync, SIGN_SM), CONTENT_Y + 5,
+             SIGN_SM, COL_WHITE, COL_BG);
     tft.drawFastHLine(NEWS_MARGIN, CONTENT_Y + NEWS_HEADER_H - 4, SCREEN_W - NEWS_MARGIN * 2,
                       g_themeColor);
 
@@ -202,8 +204,7 @@ static void drawNewsList(TFT_eSPI &tft) {
     int bottom = SCREEN_H - BOTBAR_H;
     int y      = top;
 
-    // Same 8 px bitmap face as the FIRES list.
-    tft.setTextFont(FONT_SM);
+    signBegin(tft, SIGN_SM);
     tft.setTextColor(g_themeColor, COL_BG);
 
     // Pass 1: fit the list, then share any leftover height between the gaps so
@@ -230,18 +231,19 @@ static void drawNewsList(TFT_eSPI &tft) {
         splitTitle(tft, s_items[i].title, NEWS_LINE_W, l1, l2);
         int rowH = l2.length() ? NEWS_ROW_H : NEWS_ROW_H - 9;
         if (l2.length() == 0) {
-            tft.setCursor(NEWS_MARGIN, y + 1);
+            tft.setCursor(NEWS_MARGIN, y - 1);
             tft.print(l1);
         } else {
             int l2w = tft.textWidth(l2);
             if (l2w > NEWS_LINE_W) l2 = fitText(tft, l2.c_str(), NEWS_LINE_W);
-            tft.setCursor(NEWS_MARGIN, y + 1);
+            tft.setCursor(NEWS_MARGIN, y - 1);
             tft.print(l1);
-            tft.setCursor(NEWS_MARGIN, y + 11);
+            tft.setCursor(NEWS_MARGIN, y + 9);
             tft.print(l2);
         }
         y += rowH + gap;
     }
+    signEnd(tft);
 }
 
 void screenNewsDraw(TFT_eSPI &tft, bool wifiOk) {
@@ -261,10 +263,10 @@ void screenNewsDraw(TFT_eSPI &tft, bool wifiOk) {
     if (s_count > 0) {
         drawNewsList(tft);
     } else if (g_newsPending) {
-        bodyTextCenter(tft, "Fetching news...", SCREEN_W / 2, 108, g_themeColor);
+        signCenter(tft, "Fetching news...", SCREEN_W / 2, 108, SIGN_MD, g_themeColor, COL_BG);
     } else {
-        bodyTextCenter(tft, wifiOk ? "No news data" : "News offline",
-                       SCREEN_W / 2, 104, g_themeColor);
+        signCenter(tft, wifiOk ? "No news data" : "News offline",
+                   SCREEN_W / 2, 104, SIGN_MD, g_themeColor, COL_BG);
     }
 }
 

@@ -3,6 +3,7 @@
 #include "../theme.h"
 #include "../theme_color.h"
 #include "../widgets.h"
+#include "../signfont.h"
 #include "../../config/config.h"
 #include "../../config/nvs_config.h"
 #include "../../modules/location.h"
@@ -194,11 +195,8 @@ static void drawTempLabel(TFT_eSPI &tft, int x, int y, int tempF) {
     if (tempF <= -900) return;
     char buf[8];
     snprintf(buf, sizeof(buf), "%d", tempF);
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(tempColor(tempF), COL_BG);
-    int tw = tft.textWidth(buf);
-    tft.setCursor(x - tw / 2, y - 10);
-    tft.print(buf);
+    int tw = signWidth(tft, buf, SIGN_SM);
+    signText(tft, buf, x - tw / 2, y - 12, SIGN_SM, tempColor(tempF), COL_BG);
 }
 
 static void drawWindIcon(TFT_eSPI &tft, int x, int y, int mph, int dir) {
@@ -210,28 +208,22 @@ static void drawRainLabel(TFT_eSPI &tft, int x, int y, int rain100) {
     if (rain100 < 5) return;            // under 0.05" is not worth a label
     char buf[8];
     snprintf(buf, sizeof(buf), "%.1f", rain100 / 100.0f);
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(rainColor(rain100), COL_BG);
-    int tw = tft.textWidth(buf);
+    int tw = signWidth(tft, buf, SIGN_SM);
     int lx = x + 13 - tw;
     if (lx + tw > SCREEN_W - 1) lx = SCREEN_W - 1 - tw;
     if (lx < 0) lx = 0;
-    tft.setCursor(lx, y - 10);
-    tft.print(buf);
+    signText(tft, buf, lx, y - 12, SIGN_SM, rainColor(rain100), COL_BG);
 }
 
 static void drawSmokeLabel(TFT_eSPI &tft, int x, int y, int aqi) {
     if (aqi <= 50) return;
     char buf[8];
     snprintf(buf, sizeof(buf), "%d", aqi);
-    tft.setTextFont(FONT_SM);
-    tft.setTextColor(aqiColor(aqi), COL_BG);
-    int tw = tft.textWidth(buf);
+    int tw = signWidth(tft, buf, SIGN_SM);
     int lx = x + 13 - tw;
     if (lx + tw > SCREEN_W - 1) lx = SCREEN_W - 1 - tw;
     if (lx < 0) lx = 0;
-    tft.setCursor(lx, y + 2);
-    tft.print(buf);
+    signText(tft, buf, lx, y, SIGN_SM, aqiColor(aqi), COL_BG);
 }
 
 // ── Layer bar ───────────────────────────────────────────────────────────────
@@ -244,7 +236,7 @@ static void drawLegendCell(TFT_eSPI &tft, int idx, const char *label,
 
     char buf[16];
     snprintf(buf, sizeof(buf), "%s %s", label, val);
-    tft.setTextFont(FONT_SM);
+    signBegin(tft, SIGN_SM);
     int total = 8 + 3 + tft.textWidth(buf);
     int bx = x + (LEGEND_CELL - total) / 2;
     int cy = LEGEND_Y + LEGEND_H / 2;
@@ -263,8 +255,9 @@ static void drawLegendCell(TFT_eSPI &tft, int idx, const char *label,
     }
 
     tft.setTextColor(g_themeColor, COL_BG);
-    tft.setCursor(bx + 8 + 3, LEGEND_Y + (LEGEND_H - 8) / 2);
+    tft.setCursor(bx + 8 + 3, LEGEND_Y + (LEGEND_H - 8) / 2 - 2);
     tft.print(buf);
+    signEnd(tft);
 }
 
 static void drawLegendFrame(TFT_eSPI &tft) {
@@ -276,7 +269,7 @@ static void drawLegendFrame(TFT_eSPI &tft) {
 }
 
 static void drawStatus(TFT_eSPI &tft, const char *msg) {
-    bodyTextCenter(tft, msg, SCREEN_W / 2, MAP2_Y0 + 78, g_themeColor);
+    signCenter(tft, msg, SCREEN_W / 2, MAP2_Y0 + 78, SIGN_MD, g_themeColor, COL_BG);
 }
 
 // ── Fetch ───────────────────────────────────────────────────────────────────

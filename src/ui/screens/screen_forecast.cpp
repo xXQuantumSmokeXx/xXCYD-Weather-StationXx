@@ -2,6 +2,8 @@
 #include "../theme.h"
 #include "../widgets.h"
 #include "../icons.h"
+#include "../signfont.h"
+#include "../sevenseg.h"
 #include "../../config/config.h"
 #include "../../modules/weather.h"
 #include "../../modules/location.h"
@@ -53,7 +55,7 @@ void screenForecastDraw(TFT_eSPI &tft, bool wifiOk) {
 
         // ── Day label ─────────────────────────────────────────────────────
         const char *label = (i == 0) ? "NOW" : g_daily[i].day;
-        bodyTextCenter(tft, label, cx, CONTENT_Y + OFF_DAY, COL_WHITE, bg);
+        signCenter(tft, label, cx, CONTENT_Y + OFF_DAY + 1, SIGN_MD, COL_WHITE, bg);
 
         // ── Icon ──────────────────────────────────────────────────────────
         drawWmoIcon(tft, g_daily[i].weather_code, cx, CONTENT_Y + OFF_ICON, ICON_R, g_themeColor);
@@ -62,27 +64,25 @@ void screenForecastDraw(TFT_eSPI &tft, bool wifiOk) {
 
         // ── High temp ─────────────────────────────────────────────────────
         snprintf(buf, sizeof(buf), "%d", (int)roundf(g_daily[i].temp_max));
-        drawMidNumUnit(tft, buf, true, cx, CONTENT_Y + OFF_HI, COL_WHITE, bg);
+        sevenSegDegree(tft, buf, cx, CONTENT_Y + OFF_HI - 3, 26, COL_WHITE, bg);
 
         // ── Low temp ──────────────────────────────────────────────────────
         snprintf(buf, sizeof(buf), "%d", (int)roundf(g_daily[i].temp_min));
-        drawMidNumUnit(tft, buf, true, cx, CONTENT_Y + OFF_LO, COL_WHITE, bg);
+        sevenSegDegree(tft, buf, cx, CONTENT_Y + OFF_LO, 26, COL_WHITE, bg);
 
         // ── Wind ──────────────────────────────────────────────────────────
         snprintf(buf, sizeof(buf), "%dmph", (int)roundf(g_daily[i].wind_speed));
         {
-            const int gw = 9, ggap = 4;
-            int ww = bodyWidth(tft, buf);
-            int wx = cx - (gw + ggap + ww) / 2;
-            drawWindGlyph(tft, wx, CONTENT_Y + OFF_WIND + 8, gw, g_themeColor);
-            bodyText(tft, buf, wx + gw + ggap, CONTENT_Y + OFF_WIND, COL_WIND, bg);
+            int ww = signWidth(tft, buf, SIGN_SM);
+            signText(tft, buf, cx - ww / 2, CONTENT_Y + OFF_WIND + 6, SIGN_SM,
+                     g_themeColor, bg);
         }
 
         // ── Condition ─────────────────────────────────────────────────────
         const char *cond = wmoDescription(g_daily[i].weather_code);
-        int cw = smallWidth(tft, cond);
+        int cw = signWidth(tft, cond, SIGN_SM);
         if (cw <= DAY_W) {
-            smallTextCenter(tft, cond, cx, CONTENT_Y + OFF_COND, g_themeColor, bg);
+            signCenter(tft, cond, cx, CONTENT_Y + OFF_COND + 1, SIGN_SM, g_themeColor, bg);
         }
     }
 }

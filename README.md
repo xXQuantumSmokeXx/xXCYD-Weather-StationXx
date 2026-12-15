@@ -8,11 +8,12 @@ CYD tactical monitoring station — real-time weather, space weather, solar day 
 
 | | | |
 |---|---|---|
-| ![SPLASH](ScreenShots/v1.6.1-r2/BOOT.png) | ![NOW](ScreenShots/v1.6.1-r2/NOW.png) | ![HOURLY](ScreenShots/v1.6.1-r2/HOURLY.png) |
-| ![5-DAY](ScreenShots/v1.6.1-r2/5-DAY.png) | ![SOLAR](ScreenShots/v1.6.1-r2/SOLAR.png) | ![FIRETEAM](ScreenShots/v1.6.1-r2/FIRETEAM.png) |
-| ![AEWS](ScreenShots/v1.6.1-r2/AEWS.png) | ![FIRES](ScreenShots/v1.6.1-r2/FIRES.png) | ![USGS](ScreenShots/v1.6.1-r2/USGS.png) |
-| ![OUTAGES](ScreenShots/v1.6.1-r2/OUTAGES.png) | ![VOLCANOES](ScreenShots/v1.6.1-r2/VOLCANOES.png) | ![NEWS](ScreenShots/v1.6.1-r2/NEWS.png) |
-| ![ALMANAC](ScreenShots/v1.6.1-r2/ALMANAC.png) | ![MAP](ScreenShots/v1.6.1-r2/MAP.png) | ![SETTINGS](ScreenShots/v1.6.1-r2/SETTINGS.png) |
+| ![SPLASH](ScreenShots/v1.6.3/BOOT.png) | ![NOW](ScreenShots/v1.6.3/NOW.png) | ![HOURLY](ScreenShots/v1.6.3/HOURLY.png) |
+| ![5-DAY](ScreenShots/v1.6.3/5-DAY.png) | ![SOLAR](ScreenShots/v1.6.3/SOLAR.png) | ![FIRETEAM](ScreenShots/v1.6.3/FIRETEAM.png) |
+| ![AEWS](ScreenShots/v1.6.3/AEWS.png) | ![FIRES](ScreenShots/v1.6.3/FIRES.png) | ![USGS](ScreenShots/v1.6.3/USGS.png) |
+| ![OUTAGES](ScreenShots/v1.6.3/OUTAGES.png) | ![VOLCANOES](ScreenShots/v1.6.3/VOLCANOES.png) | ![NEWS](ScreenShots/v1.6.3/NEWS.png) |
+| ![ALMANAC](ScreenShots/v1.6.3/ALMANAC.png) | ![MAP](ScreenShots/v1.6.3/MAP.png) | ![WX MAP](ScreenShots/v1.6.3/WXMAP.png) |
+| ![SETTINGS](ScreenShots/v1.6.3/SETTINGS.png) | | |
 
 <!--
 Screenshots: captures live in ScreenShots/<release>[-rN]/ - a new folder name every time the images change.
@@ -146,7 +147,7 @@ serial capture when pyserial is unavailable.
 - Screen auto-rotate interval (off / 5s / 10s / 30s / 1m)
 - 14 per-page rotation checkboxes (2 rows × 7, all 14 cells used) — toggle which screens are included in auto-rotate
 - **Favorite screens** — double-tap any page checkbox to mark it as a favorite (amber highlight). Favorites are interspersed between regular screens during rotation (e.g. Fav, 2, Fav, 3, Fav, 4…), so your most-used screens appear twice as often. Multiple favorites cycle round-robin. Double-tap again to un-favorite; disabling a page auto-clears its favorite
-- E-Ink mode — inverts display to white-background / black-foreground, toggled from the settings screen
+- Light mode — inverts display to white-background / black-foreground, toggled from the settings screen
 - 9 theme accent colors, saved across reboots
 - **Auto Reboot Toggle** — tap AUTO RST to enable/disable the 5-hour periodic ESP.restart() that prevents heap fragmentation. Theme-color border when ON, dim when OFF. Defaults to ON — toggle OFF for long-running uptime testing.
 - Power Off — one tap on PWR OFF puts the device into deep sleep: the panel is blanked and put into driver sleep-in, the backlight pin is held off, and the CPU stops. The touch controller stays powered on its IRQ line, so a **single tap on the panel** brings it back — no need to reach the board's reset or power switch. A PWR OFF wake stays on until you tap PWR OFF again; holding the panel for 2 seconds sends it straight back to sleep

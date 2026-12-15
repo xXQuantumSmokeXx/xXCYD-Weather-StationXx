@@ -1,6 +1,7 @@
 #include "screen_fireteam.h"
 #include "../theme.h"
 #include "../widgets.h"
+#include "../signfont.h"
 #include "../../modules/weather.h"
 #include "../../modules/location.h"
 #include "../../modules/time_sync.h"
@@ -139,29 +140,32 @@ const char *guidance(const Assessment &a) {
     }
     return "No special precautions needed right now.";
 }
-void card(TFT_eSPI&t,int x,const char*label,Risk r){uint16_t c=color(r);t.fillRoundRect(x,104,96,48,4,COL_BG);t.drawRoundRect(x,104,96,48,4,g_themeColor);smallText(t,label,x+7,111,g_themeColor);bodyText(t,name(r),x+7,128,c);}
+void card(TFT_eSPI&t,int x,const char*label,Risk r){uint16_t c=color(r);t.fillRoundRect(x,104,96,48,4,COL_BG);t.drawRoundRect(x,104,96,48,4,g_themeColor);signText(t,label,x+7,109,SIGN_SM,g_themeColor,COL_BG);
+    // "ELEVATED" at 15 px is ~101 px, wider than the 96 px card: drop those to 10 px.
+    int sz=(signWidth(t,name(r),SIGN_MD)<=82)?SIGN_MD:SIGN_SM;
+    signText(t,name(r),x+7,sz==SIGN_MD?128:129,sz,c,COL_BG);}
 }
 void screenFireteamDraw(TFT_eSPI &tft, bool wifiOk) {
     char ts[10];timeGetShort(ts);drawTopbar(tft,g_location.valid?g_location.city:"","FIRETEAM",ts,wifiOk);char dateStr[28];timeGetDateLong(dateStr,sizeof(dateStr));drawBottombar(tft,dateStr,4, 15);tft.fillRect(0,CONTENT_Y,SCREEN_W,CONTENT_H,COL_BG);
-    if(!g_current.valid){bodyTextCenter(tft,wifiOk?"Awaiting weather data":"Fireteam offline",SCREEN_W/2,102,g_themeColor);return;}
-    Assessment a=assess();uint16_t c=color(a.overall);smallText(tft,"READINESS LEVEL",10,31,g_themeColor);bodyLarge(tft,name(a.overall),10,46,c);
+    if(!g_current.valid){signCenter(tft,wifiOk?"Awaiting weather data":"Fireteam offline",SCREEN_W/2,102,SIGN_MD,g_themeColor,COL_BG);return;}
+    Assessment a=assess();uint16_t c=color(a.overall);signText(tft,"READINESS LEVEL",10,29,SIGN_SM,g_themeColor,COL_BG);signText(tft,name(a.overall),10,44,SIGN_LG,c,COL_BG);
     // Air Quality — right-aligned, same y as readiness
-    {int w=smallWidth(tft,"AIR QUALITY");smallText(tft,"AIR QUALITY",SCREEN_W-w-10,31,g_themeColor);uint16_t aq=aqiColor(g_current.aqi);char aqs[8];snprintf(aqs,sizeof(aqs),g_current.aqi>=0?"%d":"--",g_current.aqi);int aw=bodyLargeWidth(tft,aqs);bodyLarge(tft,aqs,SCREEN_W-aw-10,46,aq);}
-    tft.drawFastHLine(10,78,300,g_themeColor);smallText(tft,a.reason,10,86,COL_WHITE);
+    {int w=signWidth(tft,"AIR QUALITY",SIGN_SM);signText(tft,"AIR QUALITY",SCREEN_W-w-10,29,SIGN_SM,g_themeColor,COL_BG);uint16_t aq=aqiColor(g_current.aqi);char aqs[8];snprintf(aqs,sizeof(aqs),g_current.aqi>=0?"%d":"--",g_current.aqi);int aw=signWidth(tft,aqs,SIGN_LG);signText(tft,aqs,SCREEN_W-aw-10,44,SIGN_LG,aq,COL_BG);}
+    tft.drawFastHLine(10,78,300,g_themeColor);signText(tft,a.reason,10,84,SIGN_SM,COL_WHITE,COL_BG);
     card(tft,8,"FIRE",a.fire);card(tft,112,"STORM",a.storm);card(tft,216,"HEAT",a.heat);
     char updated[24], start[10], end[10];
     formatUpdated(updated, sizeof(updated));
     formatHour(a.startHour, start, sizeof(start));
     formatHour(a.endHour, end, sizeof(end));
-    tft.setTextColor(g_themeColor, COL_BG); tft.setCursor(10,166); tft.print(updated);
-    tft.setCursor(226,166);
-    if (a.official) { tft.setTextColor(COL_RED, COL_BG); tft.print("NWS ACTIVE"); }
-    else if (g_alertsChecked) { tft.setTextColor(g_themeColor, COL_BG); tft.print("NWS OK"); }
-    else { tft.setTextColor(COL_AMBER, COL_BG); tft.print("NWS ?"); }
-    tft.setTextColor(c, COL_BG); tft.setCursor(10,181);
-    if (a.official) tft.print("Official alert overrides forecast risk");
-    else if (a.overall == RISK_LOW) tft.print("No elevated threat window");
-    else if (a.startHour == a.endHour) tft.printf("Highest risk near %s", start);
-    else tft.printf("Highest risk %s - %s", start, end);
-    tft.setTextColor(g_themeColor, COL_BG); tft.setCursor(10,198); tft.print(guidance(a));
+    signText(tft, updated, 10, 164, SIGN_SM, g_themeColor, COL_BG);
+    if (a.official) signText(tft, "NWS ACTIVE", 226, 164, SIGN_SM, COL_RED, COL_BG);
+    else if (g_alertsChecked) signText(tft, "NWS OK", 226, 164, SIGN_SM, g_themeColor, COL_BG);
+    else signText(tft, "NWS ?", 226, 164, SIGN_SM, COL_AMBER, COL_BG);
+    char riskBuf[64];
+    if (a.official) snprintf(riskBuf, sizeof(riskBuf), "Official alert overrides forecast risk");
+    else if (a.overall == RISK_LOW) snprintf(riskBuf, sizeof(riskBuf), "No elevated threat window");
+    else if (a.startHour == a.endHour) snprintf(riskBuf, sizeof(riskBuf), "Highest risk near %s", start);
+    else snprintf(riskBuf, sizeof(riskBuf), "Highest risk %s - %s", start, end);
+    signText(tft, riskBuf, 10, 179, SIGN_SM, c, COL_BG);
+    signText(tft, guidance(a), 10, 196, SIGN_SM, g_themeColor, COL_BG);
 }

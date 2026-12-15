@@ -1,6 +1,7 @@
 #include "screen_volcanoes.h"
 #include "../theme.h"
 #include "../widgets.h"
+#include "../signfont.h"
 #include "../../config/config.h"
 #include "../../modules/location.h"
 #include "../../modules/time_sync.h"
@@ -219,8 +220,9 @@ static void drawVolcanoList(TFT_eSPI &tft) {
     // Header — small font like other data screens
     char hdr[48];
     snprintf(hdr, sizeof(hdr), "ACTIVE VOLCANOES: %d", s_volcanoCount);
-    smallText(tft, hdr, 8, CONTENT_Y + 8, COL_WHITE);
-    smallText(tft, s_sync, SCREEN_W - 6 - smallWidth(tft, s_sync), CONTENT_Y + 8, COL_WHITE);
+    signText(tft, hdr, 8, CONTENT_Y + 6, SIGN_SM, COL_WHITE, COL_BG);
+    signText(tft, s_sync, SCREEN_W - 6 - signWidth(tft, s_sync, SIGN_SM), CONTENT_Y + 6,
+             SIGN_SM, COL_WHITE, COL_BG);
     tft.drawFastHLine(0, CONTENT_Y + HEADER_H - 4, SCREEN_W, g_themeColor);
 
     int perPage = (CONTENT_H - HEADER_H) / VOLCANO_ROW_H;
@@ -236,9 +238,9 @@ static void drawVolcanoList(TFT_eSPI &tft) {
         tft.fillCircle(9, y + VOLCANO_ROW_H / 2, 4, dotCol);
 
         // ── Line 1: Volcano name (+ NEW tag for same-day VAAs) ──
-        textBodyBegin(tft);
+        signBegin(tft, SIGN_MD);
         tft.setTextColor(g_themeColor, COL_BG);
-        tft.setCursor(18, bodyY(y));
+        tft.setCursor(18, y + 1);
         if (s_volcanoes[i].fresh) {
             // Reserve room for the red "NEW" tag, then print it
             String nFit = fitText(tft, s_volcanoes[i].name,
@@ -250,18 +252,18 @@ static void drawVolcanoList(TFT_eSPI &tft) {
         } else {
             tft.print(fitText(tft, s_volcanoes[i].name, SCREEN_W - 24));
         }
-        textBodyEnd(tft);
+        signEnd(tft);
 
         // ── Line 2: Country - Region / relative report date ──
-        smallBegin(tft);
+        signBegin(tft, SIGN_SM);
         int timeW = tft.textWidth(s_volcanoes[i].when);
         int timeX = SCREEN_W - timeW - 4;
         String subFit = fitText(tft, s_volcanoes[i].loc, timeX - 22);
-        smallEnd(tft);
-        smallText(tft, subFit.c_str(), 18, y + 20, COL_WHITE);
+        signEnd(tft);
+        signText(tft, subFit.c_str(), 18, y + 18, SIGN_SM, COL_WHITE, COL_BG);
 
         // Timestamp right-aligned on line 2
-        smallText(tft, s_volcanoes[i].when, timeX, y + 20, g_themeColor);
+        signText(tft, s_volcanoes[i].when, timeX, y + 18, SIGN_SM, g_themeColor, COL_BG);
 
         curY += VOLCANO_ROW_H;
     }
@@ -284,10 +286,10 @@ void screenVolcanoesDraw(TFT_eSPI &tft, bool wifiOk) {
     if (s_volcanoCount > 0) {
         drawVolcanoList(tft);
     } else if (g_volcanoesPending) {
-        bodyTextCenter(tft, "Fetching volcanoes...", SCREEN_W / 2, 108, g_themeColor);
+        signCenter(tft, "Fetching volcanoes...", SCREEN_W / 2, 108, SIGN_MD, g_themeColor, COL_BG);
     } else {
-        bodyTextCenter(tft, wifiOk ? "No activity reported" : "Volcanoes offline",
-                       SCREEN_W / 2, 104, g_themeColor);
+        signCenter(tft, wifiOk ? "No activity reported" : "Volcanoes offline",
+                   SCREEN_W / 2, 104, SIGN_MD, g_themeColor, COL_BG);
     }
 }
 

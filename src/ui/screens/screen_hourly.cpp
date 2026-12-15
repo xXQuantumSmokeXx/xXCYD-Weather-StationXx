@@ -2,6 +2,8 @@
 #include "../theme.h"
 #include "../widgets.h"
 #include "../icons.h"
+#include "../signfont.h"
+#include "../sevenseg.h"
 #include "../../config/config.h"
 #include "../../modules/weather.h"
 #include "../../modules/location.h"
@@ -59,23 +61,21 @@ void screenHourlyDraw(TFT_eSPI &tft, bool wifiOk) {
         const char *ap = (g_hourly[i].hour < 12) ? "a" : "p";
         char buf[12];
         snprintf(buf, sizeof(buf), "%d%s", h, ap);
-        bodyTextCenter(tft, buf, cx, y + OFF_HOUR, COL_WHITE);
+        signCenter(tft, buf, cx, y + OFF_HOUR + 1, SIGN_MD, COL_WHITE, COL_BG);
 
         // ── Icon ──────────────────────────────────────────────────────────
         drawWmoIcon(tft, g_hourly[i].weather_code, cx, y + OFF_ICON, ICON_R, g_themeColor);
 
         // ── Temperature ───────────────────────────────────────────────────
         snprintf(buf, sizeof(buf), "%d", (int)roundf(g_hourly[i].temp));
-        drawMidNumUnit(tft, buf, true, cx, y + OFF_TEMP, COL_WHITE, COL_BG);
+        sevenSegDegree(tft, buf, cx, y + OFF_TEMP, 22, COL_WHITE, COL_BG);
 
         // ── Wind ──────────────────────────────────────────────────────────
         snprintf(buf, sizeof(buf), "%dmph", (int)roundf(g_hourly[i].wind_speed));
         {
-            const int gw = 9, ggap = 4;
-            int ww = bodyWidth(tft, buf);
-            int wx = cx - (gw + ggap + ww) / 2;
-            drawWindGlyph(tft, wx, y + OFF_WIND + 8, gw, g_themeColor);
-            bodyText(tft, buf, wx + gw + ggap, y + OFF_WIND, COL_WIND);
+            // No glyph: with it "20mph" pushed the h across the 53 px cell.
+            int ww = signWidth(tft, buf, SIGN_SM);
+            signText(tft, buf, cx - ww / 2, y + OFF_WIND + 3, SIGN_SM, g_themeColor, COL_BG);
         }
 
         if (col < COLS - 1)

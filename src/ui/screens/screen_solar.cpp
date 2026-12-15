@@ -1,6 +1,8 @@
-#include "screen_solar.h"
+﻿#include "screen_solar.h"
 #include "../theme.h"
 #include "../widgets.h"
+#include "../signfont.h"
+#include "../sevenseg.h"
 #include "../../config/config.h"
 #include "../../modules/location.h"
 #include "../../modules/time_sync.h"
@@ -19,7 +21,7 @@
 #define SOLAR_CACHE_MS (15UL * 60UL * 1000UL)
 // Minimum gap between attempts while the data is stale.  Without this, a failed
 // fetch leaves stale() true and every redraw (including the one the completion
-// handler requests) fires another request — a hot loop.
+// handler requests) fires another request â€” a hot loop.
 #define SOLAR_RETRY_MS (60UL * 1000UL)
 
 struct SolarState {
@@ -171,14 +173,12 @@ static void drawSolarContent(TFT_eSPI &tft) {
     uint16_t kc = kpColor(s_solar.kp);
     char buf[32];
 
-    smallText(tft, "Kp INDEX", 8, CONTENT_Y + 6, g_themeColor);
+    signText(tft, "Kp INDEX", 8, CONTENT_Y + 4, SIGN_SM, g_themeColor, COL_BG);
 
     snprintf(buf, sizeof(buf), "%.1f", s_solar.kp);
-    heroNumBegin(tft, kc, COL_BG);
-    heroNumDraw(tft, buf, 8, CONTENT_Y + 18, kc, COL_BG, COL_THEME_DIM);
-    heroNumEnd(tft);
+    sevenSegDraw(tft, buf, 8, CONTENT_Y + 19, 47, kc, COL_BG);
 
-    bodyText(tft, kpCondition(s_solar.kp), 8, CONTENT_Y + 74, kc);
+    signText(tft, kpCondition(s_solar.kp), 8, CONTENT_Y + 75, SIGN_MD, kc, COL_BG);
 
     tft.drawFastVLine(112, CONTENT_Y + 4, 88, g_themeColor);
 
@@ -204,20 +204,22 @@ static void drawSolarContent(TFT_eSPI &tft) {
         // 30 px rows starting 10 px down: the block then ends level with the
         // bottom of the divider instead of leaving a gap above the chart rule.
         int y = CONTENT_Y + 10 + row * 30;
-        smallText(tft, stats[i].label, x, y, g_themeColor);
-        bodyText(tft, stats[i].value, x, y + 9, stats[i].color);
+        signText(tft, stats[i].label, x, y - 2, SIGN_SM, g_themeColor, COL_BG);
+        // Values at 10 px: the three columns are 72/56/68 px wide and Orbitron
+        // at 15 px overflows them ("422 km/s" is 86 px).
+        signText(tft, stats[i].value, x, y + 9, SIGN_SM, stats[i].color, COL_BG);
     }
 
-    // 3rd column — BT, TEMP, AURORA (labels FONT_SM, values FONT_MD)
-    int ax = 252, ay = CONTENT_Y + 10;
+    // 3rd column â€” BT, TEMP, AURORA (labels FONT_SM, values FONT_MD)
+    int ax = 255, ay = CONTENT_Y + 10;
 
-    // BT — row 0
+    // BT â€” row 0
     char btBuf[12];
     snprintf(btBuf, sizeof(btBuf), "%.1f nT", s_solar.bt);
-    smallText(tft, "BT", ax, ay, g_themeColor);
-    bodyText(tft, btBuf, ax, ay + 9, COL_WHITE);
+    signText(tft, "BT", ax, ay - 2, SIGN_SM, g_themeColor, COL_BG);
+    signText(tft, btBuf, ax, ay + 9, SIGN_SM, COL_WHITE, COL_BG);
 
-    // TEMP — row 1
+    // TEMP â€” row 1
     char tempBuf[12];
     if (s_solar.solarTemp >= 1000000)
         snprintf(tempBuf, sizeof(tempBuf), "%.1fM K", s_solar.solarTemp / 1000000.0f);
@@ -227,29 +229,30 @@ static void drawSolarContent(TFT_eSPI &tft) {
         snprintf(tempBuf, sizeof(tempBuf), "%.0f K", s_solar.solarTemp);
     else
         snprintf(tempBuf, sizeof(tempBuf), "N/A");
-    smallText(tft, "TEMP", ax, ay + 30, g_themeColor);
-    bodyText(tft, tempBuf, ax, ay + 30 + 9, COL_WHITE);
+    signText(tft, "TEMP", ax, ay + 28, SIGN_SM, g_themeColor, COL_BG);
+    signText(tft, tempBuf, ax, ay + 39, SIGN_SM, COL_WHITE, COL_BG);
 
-    // AURORA — row 2 (bottom)
+    // AURORA â€” row 2 (bottom)
     const char *al = auroraLabel(s_solar.kp);
     uint16_t ac = COL_WHITE;
     if (s_solar.kp < 5)       ac = COL_WHITE;
     else if (s_solar.kp < 7)  ac = COL_AMBER;
     else if (s_solar.kp < 8)  ac = COL_WHITE;
     else                      ac = COL_RED;
-    smallText(tft, "AURORA", ax, ay + 60, g_themeColor);
-    bodyText(tft, al, ax, ay + 60 + 9, ac);
+    signText(tft, "AURORA", ax, ay + 58, SIGN_SM, g_themeColor, COL_BG);
+    signText(tft, al, ax, ay + 69, SIGN_SM, ac, COL_BG);
 
     int chartY = CONTENT_Y + 104;
     tft.drawFastHLine(0, chartY - 2, SCREEN_W, g_themeColor);
-    smallText(tft, "24H Kp HISTORY", 8, chartY + 1, g_themeColor);
+    signText(tft, "24H Kp HISTORY", 8, chartY - 1, SIGN_SM, g_themeColor, COL_BG);
 
-    // Last successful fetch, right-aligned on the same row — the only free
+    // Last successful fetch, right-aligned on the same row â€” the only free
     // strip on this page (the bars start at chartY + 17).  Same colour as the
     // label: COL_DIM was too faint to spot on the panel.
     char stamp[24];
     snprintf(stamp, sizeof(stamp), "SYNC %s", s_solar.sync);
-    smallText(tft, stamp, SCREEN_W - 8 - smallWidth(tft, stamp), chartY + 1, g_themeColor);
+    signText(tft, stamp, SCREEN_W - 8 - signWidth(tft, stamp, SIGN_SM), chartY - 1,
+             SIGN_SM, g_themeColor, COL_BG);
 
     const int barW = 30;
     const int gap = 8;
@@ -258,7 +261,7 @@ static void drawSolarContent(TFT_eSPI &tft) {
     const int baseY = chartY + 73;
     const int spanW = 8 * barW + 7 * gap;
 
-    // Baseline rule grounds the series — without it the bars float in the black.
+    // Baseline rule grounds the series â€” without it the bars float in the black.
     tft.drawFastHLine(startX, baseY, spanW, COL_THEME_DIM);
 
     // Peak of the window, so the shape can be read without counting bars.
@@ -284,8 +287,8 @@ static void drawSolarContent(TFT_eSPI &tft) {
         }
 
         snprintf(buf, sizeof(buf), "%.0f", kp);
-        smallTextCenter(tft, buf, x + barW / 2, baseY + 4,
-                        (i == peakIdx && kp >= 1.0f) ? COL_AMBER : c);
+        signCenter(tft, buf, x + barW / 2, baseY + 2, SIGN_SM,
+                   (i == peakIdx && kp >= 1.0f) ? COL_AMBER : c, COL_BG);
 
         // Amber cap on the peak column.
         if (i == peakIdx && kp >= 1.0f)
@@ -318,12 +321,12 @@ void screenSolarDraw(TFT_eSPI &tft, bool wifiOk) {
     if (s_solar.valid) {
         drawSolarContent(tft);
     } else if (g_solarPending) {
-        bodyTextCenter(tft, "Fetching solar...", SCREEN_W / 2, 108, g_themeColor);
+        signCenter(tft, "Fetching solar...", SCREEN_W / 2, 108, SIGN_MD, g_themeColor, COL_BG);
     } else {
-        bodyTextCenter(tft, wifiOk ? "No solar data" : "Solar offline",
-                       SCREEN_W / 2, 100, g_themeColor);
-        smallTextCenter(tft, "Connect WiFi and revisit this screen",
-                        SCREEN_W / 2, 124, g_themeColor);
+        signCenter(tft, wifiOk ? "No solar data" : "Solar offline",
+                   SCREEN_W / 2, 100, SIGN_MD, g_themeColor, COL_BG);
+        signCenter(tft, "Connect WiFi and revisit this screen",
+                   SCREEN_W / 2, 124, SIGN_SM, g_themeColor, COL_BG);
     }
 }
 

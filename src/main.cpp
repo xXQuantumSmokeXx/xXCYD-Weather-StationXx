@@ -17,6 +17,7 @@
 #include "ui/theme.h"
 #include "ui/theme_color.h"
 #include "ui/widgets.h"
+#include "ui/signfont.h"
 #include "touch/touch.h"
 #include "modules/location.h"
 #include "modules/time_sync.h"
@@ -663,29 +664,32 @@ static void showSplashTo(TFT_eSPI &g, const char *msg) {
 
     int tw;
 
-    g.setTextFont(FONT_LG);
+    signBegin(g, SIGN_LG);
     g.setTextColor(g_themeColor, COL_BG);
     tw = g.textWidth("xXMayDayXx");
-    g.setCursor((SCREEN_W - tw) / 2, 118);
+    g.setCursor((SCREEN_W - tw) / 2, 116);
     g.print("xXMayDayXx");
+    signEnd(g);
 
-    g.setTextFont(FONT_MD);
+    signBegin(g, SIGN_MD);
     g.setTextColor(COL_WHITE, COL_BG);
     tw = g.textWidth("xXCYD-Weather-StationXx");
-    g.setCursor((SCREEN_W - tw) / 2, 152);
+    g.setCursor((SCREEN_W - tw) / 2, 153);
     g.print("xXCYD-Weather-StationXx");
 
     g.setTextColor(g_themeColor, COL_BG);
     tw = g.textWidth("xXQuantum-SmokeXx");
-    g.setCursor((SCREEN_W - tw) / 2, 177);
+    g.setCursor((SCREEN_W - tw) / 2, 178);
     g.print("xXQuantum-SmokeXx");
+    signEnd(g);
 
     if (msg && msg[0]) {
-        g.setTextFont(FONT_SM);
-        g.setTextColor(COL_DIM, COL_BG);
+        signBegin(g, SIGN_SM);
+        g.setTextColor(g_themeColor, COL_BG);
         tw = g.textWidth(msg);
-        g.setCursor((SCREEN_W - tw) / 2, 210);
+        g.setCursor((SCREEN_W - tw) / 2, 208);
         g.print(msg);
+        signEnd(g);
     }
 }
 

@@ -2,6 +2,7 @@
 #include "../theme.h"
 #include "../theme_color.h"
 #include "../widgets.h"
+#include "../signfont.h"
 #include "../../config/config.h"
 #include "../../config/nvs_config.h"
 #include "../../modules/weather.h"
@@ -309,13 +310,14 @@ int screenSettingsGetNextRotatePage(int current) {
 void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
     char timeStr[10]; timeGetShort(timeStr);
     drawTopbar(tft, g_location.valid ? g_location.city : "", "SETTINGS", timeStr, wifiOk);
-    drawBottombar(tft, "", 14, 15);
+    char dateStr[28]; timeGetDateLong(dateStr, sizeof(dateStr));
+    drawBottombar(tft, dateStr, 14, 15);
     tft.fillRect(0, CONTENT_Y, SCREEN_W, CONTENT_H, COL_BG);
 
     slpCacheLoad();
 
     // ── Section 1: Sleep Timer ──────────────────────────────────────────────────
-    tinyText(tft, "SLEEP TIMER", SEC2_X, SLP_LABEL_Y, g_themeColor);
+    signText(tft, "SLEEP TIMER", SEC2_X, SLP_LABEL_Y - 2, SIGN_SM, g_themeColor, COL_BG);
 
     for (int i = 0; i < SLP_COUNT; i++) {
         int bx = SEC2_X + i * (SLP_BTN_W + SLP_GAP);
@@ -325,12 +327,12 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
             tft.drawRect(bx - 1, by - 1, SLP_BTN_W + 2, SLP_BTN_H + 2, g_themeColor);
             tft.setTextColor(g_themeColor, COL_INPUTBG);
         } else {
-            tft.drawRect(bx, by, SLP_BTN_W, SLP_BTN_H, COL_DIM);
-            tft.setTextColor(COL_DIM, COL_INPUTBG);
+            tft.drawRect(bx, by, SLP_BTN_W, SLP_BTN_H, COL_THEME_DIM);
+            tft.setTextColor(COL_THEME_DIM, COL_INPUTBG);
         }
         int tw = tinyWidth(tft, s_slpLabels[i]);
         tinyText(tft, s_slpLabels[i], bx + (SLP_BTN_W - tw) / 2, by + (SLP_BTN_H - 8) / 2,
-                  i == s_slpTimer ? g_themeColor : COL_DIM, COL_INPUTBG);
+                  i == s_slpTimer ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
     }
 
     // ── Schedule row ───────────────────────────────────────────────────────────
@@ -369,11 +371,11 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
                 tft.drawRect(x1 - 1, by - 1, schedW + 2, SLP_BTN_H + 2, g_themeColor);
                 tft.setTextColor(g_themeColor, COL_INPUTBG);
             } else {
-                tft.drawRect(x1, by, schedW, SLP_BTN_H, COL_DIM);
-                tft.setTextColor(COL_DIM, COL_INPUTBG);
+                tft.drawRect(x1, by, schedW, SLP_BTN_H, COL_THEME_DIM);
+                tft.setTextColor(COL_THEME_DIM, COL_INPUTBG);
             }
-            tinyText(tft, "SCHED", x1 + (schedW - schedTw) / 2, by + (SLP_BTN_H - 8) / 2,
-                      s_schedEnabled ? g_themeColor : COL_DIM, COL_INPUTBG);
+            tinyText(tft, "SCHED", x1 + (schedW - schedTw) / 2, by + (SLP_BTN_H - 8) / 2 + 2,
+                      s_schedEnabled ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
         }
         // Button 2: Sleep time (unchanged)
         {
@@ -382,11 +384,11 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
                 tft.drawRect(x2 - 1, by - 1, sleepW + 2, SLP_BTN_H + 2, g_themeColor);
                 tft.setTextColor(g_themeColor, COL_INPUTBG);
             } else {
-                tft.drawRect(x2, by, sleepW, SLP_BTN_H, COL_DIM);
-                tft.setTextColor(COL_DIM, COL_INPUTBG);
+                tft.drawRect(x2, by, sleepW, SLP_BTN_H, COL_THEME_DIM);
+                tft.setTextColor(COL_THEME_DIM, COL_INPUTBG);
             }
-            tinyText(tft, sleepBuf, x2 + (sleepW - sleepTw) / 2, by + (SLP_BTN_H - 8) / 2,
-                      s_schedEnabled ? g_themeColor : COL_DIM, COL_INPUTBG);
+            tinyText(tft, sleepBuf, x2 + (sleepW - sleepTw) / 2, by + (SLP_BTN_H - 8) / 2 + 2,
+                      s_schedEnabled ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
         }
         // Button 3: Wake time (tight-fit)
         {
@@ -395,11 +397,11 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
                 tft.drawRect(x3 - 1, by - 1, wakeW + 2, SLP_BTN_H + 2, g_themeColor);
                 tft.setTextColor(g_themeColor, COL_INPUTBG);
             } else {
-                tft.drawRect(x3, by, wakeW, SLP_BTN_H, COL_DIM);
-                tft.setTextColor(COL_DIM, COL_INPUTBG);
+                tft.drawRect(x3, by, wakeW, SLP_BTN_H, COL_THEME_DIM);
+                tft.setTextColor(COL_THEME_DIM, COL_INPUTBG);
             }
-            tinyText(tft, wakeBuf, x3 + (wakeW - wakeTw) / 2, by + (SLP_BTN_H - 8) / 2,
-                      s_schedEnabled ? g_themeColor : COL_DIM, COL_INPUTBG);
+            tinyText(tft, wakeBuf, x3 + (wakeW - wakeTw) / 2, by + (SLP_BTN_H - 8) / 2 + 2,
+                      s_schedEnabled ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
         }
     }
 
@@ -416,9 +418,9 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
             tft.setTextColor(g_themeColor, COL_INPUTBG);
         }
         char einkLabel[12];
-        snprintf(einkLabel, sizeof(einkLabel), "E-INK %s", invertGet() ? "ON" : "OFF");
+        snprintf(einkLabel, sizeof(einkLabel), "LIGHT %s", invertGet() ? "ON" : "OFF");
         int elw = tinyWidth(tft, einkLabel);
-        tinyText(tft, einkLabel, EINK_X + (BTN_SQ_W - elw) / 2, EINK_Y + (BTN_SQ_H - 8) / 2,
+        tinyText(tft, einkLabel, EINK_X + (BTN_SQ_W - elw) / 2, EINK_Y + (BTN_SQ_H - 8) / 2 + 2,
                   invertGet() ? COL_BG : g_themeColor, COL_INPUTBG);
     }
 
@@ -428,7 +430,7 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
         tft.drawRect(PWR_X, PWR_Y, BTN_SQ_W, BTN_SQ_H, COL_RED);
         const char *pwrLabel = "PWR OFF";
         int plw = tinyWidth(tft, pwrLabel);
-        tinyText(tft, pwrLabel, PWR_X + (BTN_SQ_W - plw) / 2, PWR_Y + (BTN_SQ_H - 8) / 2,
+        tinyText(tft, pwrLabel, PWR_X + (BTN_SQ_W - plw) / 2, PWR_Y + (BTN_SQ_H - 8) / 2 + 2,
                   COL_RED, COL_INPUTBG);
     }
 
@@ -438,19 +440,19 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
         tft.drawRect(REFRESH_X, REFRESH_Y, BTN_SQ_W, BTN_SQ_H, g_themeColor);
         int rlw = tinyWidth(tft, "REFRESH");
         tinyText(tft, "REFRESH", REFRESH_X + (BTN_SQ_W - rlw) / 2,
-                  REFRESH_Y + (BTN_SQ_H - 8) / 2, g_themeColor, COL_INPUTBG);
+                 REFRESH_Y + (BTN_SQ_H - 8) / 2 + 2, g_themeColor, COL_INPUTBG);
     }
 
     // Bottom-right: Auto Reboot toggle
     {
         autoRebootLoad();
-        uint16_t rstBorder = s_autoReboot ? g_themeColor : COL_DIM;
-        uint16_t rstText   = s_autoReboot ? g_themeColor : COL_DIM;
+        uint16_t rstBorder = s_autoReboot ? g_themeColor : COL_THEME_DIM;
+        uint16_t rstText   = s_autoReboot ? g_themeColor : COL_THEME_DIM;
         tft.fillRect(LOC_X, LOC_Y, BTN_SQ_W, BTN_SQ_H, COL_INPUTBG);
         tft.drawRect(LOC_X, LOC_Y, BTN_SQ_W, BTN_SQ_H, rstBorder);
         const char *rstLabel = "AUTO RST";
         int rlw2 = tinyWidth(tft, rstLabel);
-        tinyText(tft, rstLabel, LOC_X + (BTN_SQ_W - rlw2) / 2, LOC_Y + (BTN_SQ_H - 8) / 2,
+        tinyText(tft, rstLabel, LOC_X + (BTN_SQ_W - rlw2) / 2, LOC_Y + (BTN_SQ_H - 8) / 2 + 2,
                   rstText, COL_INPUTBG);
     }
 
@@ -458,7 +460,7 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
     tft.drawFastHLine(0, DIV1_Y, SCREEN_W, COL_DIM);
 
     // ── Section 2: Brightness ─────────────────────────────────────────────────
-    tinyText(tft, "BRIGHTNESS", SEC2_X, BRI_LABEL_Y, g_themeColor);
+    signText(tft, "BRIGHTNESS", SEC2_X, BRI_LABEL_Y - 2, SIGN_SM, g_themeColor, COL_BG);
 
     int activeBri = brightnessGetLevel();
     for (int i = 0; i < BRI_LEVELS; i++) {
@@ -469,17 +471,17 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
             tft.drawRect(bx - 1, by - 1, BRI_BTN_W + 2, BRI_BTN_H + 2, g_themeColor);
             tft.setTextColor(g_themeColor, COL_INPUTBG);
         } else {
-            tft.drawRect(bx, by, BRI_BTN_W, BRI_BTN_H, COL_DIM);
-            tft.setTextColor(COL_DIM, COL_INPUTBG);
+        tft.drawRect(bx, by, BRI_BTN_W, BRI_BTN_H, COL_THEME_DIM);
+        tft.setTextColor(COL_THEME_DIM, COL_INPUTBG);
         }
         int tw = tinyWidth(tft, s_briLabels[i]);
         tinyText(tft, s_briLabels[i], bx + (BRI_BTN_W - tw) / 2, by + (BRI_BTN_H - 8) / 2,
-                  i == activeBri ? g_themeColor : COL_DIM, COL_INPUTBG);
+                  i == activeBri ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
     }
 
     // ── Section 2: Rotate ─────────────────────────────────────────────────────
     autoRotLoad();
-    tinyText(tft, "ROTATE", SEC2_X, ROT_LABEL_Y, g_themeColor);
+    signText(tft, "ROTATE", SEC2_X, ROT_LABEL_Y - 2, SIGN_SM, g_themeColor, COL_BG);
 
     for (int i = 0; i < ROT_BTN_COUNT; i++) {
         int bx = SEC2_X + i * (ROT_BTN_W + 3);
@@ -489,18 +491,18 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
             tft.drawRect(bx - 1, by - 1, ROT_BTN_W + 2, ROT_BTN_H + 2, g_themeColor);
             tft.setTextColor(g_themeColor, COL_INPUTBG);
         } else {
-            tft.drawRect(bx, by, ROT_BTN_W, ROT_BTN_H, COL_DIM);
-            tft.setTextColor(COL_DIM, COL_INPUTBG);
+        tft.drawRect(bx, by, ROT_BTN_W, ROT_BTN_H, COL_THEME_DIM);
+        tft.setTextColor(COL_THEME_DIM, COL_INPUTBG);
         }
         int tw = tinyWidth(tft, s_rotLabels[i]);
         tinyText(tft, s_rotLabels[i], bx + (ROT_BTN_W - tw) / 2, by + (ROT_BTN_H - 8) / 2,
-                  i == s_autoRotSel ? g_themeColor : COL_DIM, COL_INPUTBG);
+                  i == s_autoRotSel ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
     }
 
     // ── Section 2: Page Rotation checkboxes (2 rows × 7, last cell reserved) ──
     pageMaskLoad();
     favMaskLoad();
-    tinyText(tft, "PAGE ROTATION", SEC2_X, PAGE_LABEL_Y, g_themeColor);
+    signText(tft, "PAGE ROTATION", SEC2_X, PAGE_LABEL_Y - 2, SIGN_SM, g_themeColor, COL_BG);
 
     for (int i = 0; i < PAGE_GRID; i++) {
         int col = i % PAGE_COLS;
@@ -512,12 +514,12 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
         bool favorite = enabled && ((s_favMask >> i) & 1);
 
         tft.fillRect(bx, by, bw, PAGE_BTN_H, COL_INPUTBG);
-        tft.drawRect(bx, by, bw, PAGE_BTN_H, enabled ? g_themeColor : COL_DIM);
+            tft.drawRect(bx, by, bw, PAGE_BTN_H, enabled ? g_themeColor : COL_THEME_DIM);
 
         const int chkSize = 10;
         int chkX = bx + 3;
         int chkY = by + (PAGE_BTN_H - chkSize) / 2;
-        tft.drawRect(chkX, chkY, chkSize, chkSize, enabled ? g_themeColor : COL_DIM);
+            tft.drawRect(chkX, chkY, chkSize, chkSize, enabled ? g_themeColor : COL_THEME_DIM);
         if (enabled) {
             uint16_t fill = favorite ? COL_AMBER : g_themeColor;
             tft.fillRect(chkX + 2, chkY + 2, chkSize - 4, chkSize - 4, fill);
@@ -527,11 +529,11 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
         snprintf(numBuf, sizeof(numBuf), "%d", i + 1);
         int numW = tinyWidth(tft, numBuf);
         tinyText(tft, numBuf, bx + bw - numW - 4, by + (PAGE_BTN_H - 8) / 2,
-                  favorite ? COL_AMBER : (enabled ? COL_WHITE : COL_DIM), COL_INPUTBG);
+                  favorite ? COL_AMBER : (enabled ? COL_WHITE : COL_THEME_DIM), COL_INPUTBG);
     }
 
     // ── Section 3: Theme Color (bottom) ───────────────────────────────────────
-    tinyText(tft, "THEME COLOR", SEC2_X, THEME_LABEL_Y, g_themeColor);
+    signText(tft, "THEME COLOR", SEC2_X, THEME_LABEL_Y - 2, SIGN_SM, g_themeColor, COL_BG);
 
     int activeTheme = themeColorGetIdx();
     for (int i = 0; i < THEME_COUNT; i++) {
@@ -557,7 +559,7 @@ bool screenSettingsTap(TFT_eSPI &tft, int16_t tx, int16_t ty) {
     if (tx >= PWR_X && tx < PWR_X + BTN_SQ_W &&
         ty >= PWR_Y && ty < PWR_Y + BTN_SQ_H) {
         tft.fillScreen(COL_BG);
-        bodyTextCenter(tft, "Shutting down...", SCREEN_W / 2, 110, g_themeColor);
+    signCenter(tft, "Shutting down...", SCREEN_W / 2, 110, SIGN_MD, g_themeColor, COL_BG);
         delay(500);
         // main.cpp owns the sleep: panel sleep-in, backlight hold, the
         // touch-IRQ pull-up and the EXT0 wake source.  It polls this flag.
