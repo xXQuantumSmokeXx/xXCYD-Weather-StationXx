@@ -2,6 +2,12 @@
 
 **Date:** 2026-12-13 · **Audited:** `v1.6.0-7-gc9971e5` (clean tree) · **Author:** Deep
 
+**Status 2026-12-14 (v1.6.3):** superseded in one respect — the UI now uses Orbitron SemiBold
+(SIL OFL) for all text at 8/10/12/15/24 px, generated as VLW fonts with `scripts/gen_vlw.py`, and
+procedural seven-segment digits (`src/ui/sevenseg.cpp`) for the big readouts. The driver verdict
+and the vibrancy levers below still stand; the font plan (bitmap body text, replace font 7 with an
+AA face) was overtaken by preference testing on the panel.
+
 Written for a question that comes up on every CYD project eventually: *the UI looks fine, some
 details bother me, would switching to something else (LVGL?) make it more vibrant?*
 
