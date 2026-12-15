@@ -12,10 +12,13 @@ CYD-Weather TODO
       AQI/lightning merge — AQI is already a WX MAP layer and the two time
       domains differ (hourly vs seconds).  Five cells at 64 px on WX MAP only.
 
-[ ] 2. Project rename — undecided; TerraSentinel rejected (too common), Quantum-Sentinel floated but not convincing (2026-12-14)
+[ ] 2. Project rename — schedule for the next release (after v1.6.4); name still undecided
+    (2026-12-15). TerraSentinel rejected (too common), Quantum-Sentinel floated but not
+    convincing; user may tie it to the MayDay / Quantum-Smoke identity.
     - Drop "CYD" for future ports (larger screens, other boards, T-Deck). Both
       names hardware-agnostic, one-word, honest.
-    - Do it at v2.0 with the directory/URL change; no page slot.
+    - Do it with the directory/URL change; no page slot. (Was planned for v2.0,
+      moved up to the next release on 2026-12-15.)
     - Rename touches: splash text, README title and User-Agent strings, the repo
       URL, the 2-USB launcher app name, and the Worker name if it follows.
 
@@ -45,13 +48,15 @@ CYD-Weather TODO
       24 h AQI bars with the current hour marked and the peak annotated, a
       UV/AOD/EAQI strip, optional pollen line.
 
-[ ] 4. WX MAP point labels are crowded at 10 px (revisit, 2026-12-14)
-    - Temp / rain / smoke labels were converted to Orbitron 10 px with the
-      v1.6.3 type pass; wider glyphs now overprint neighbours in the dense
-      midwest/east clusters.
-    - Option: render just the point labels at the 8 px face (SIGN_XS) while the
-      legend stays 10 px, or thin what gets drawn at low zoom.
-    - No layout change needed for the legend bar.
+[x] 4. WX MAP point labels at 10 px were crowded (2026-12-14) — done v1.6.4
+    - Point labels now use the 8 px face (SIGN_XS); the legend bar stays 10 px.
+
+[ ] 5. SETTINGS sleep-timer buttons — labels barely readable (2026-12-15)
+    - The five quick buttons (OFF / 15s / 30s / 1m / 5m) are narrow at 8 px;
+      widen them toward the LIGHT OFF / REFRESH column so each label fits with
+      room, keeping the right-hand 2x2 block where it is.
+    - Check the second row too (SCHED / SLEEP 8PM / WAKE 5AM) — it has the same
+      five-column split.
 
 Worker — /fireballs retired (2026-11-14)
 ----------------------------------------
