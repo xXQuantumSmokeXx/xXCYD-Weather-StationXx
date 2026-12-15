@@ -12,17 +12,7 @@ CYD-Weather TODO
       AQI/lightning merge — AQI is already a WX MAP layer and the two time
       domains differ (hourly vs seconds).  Five cells at 64 px on WX MAP only.
 
-[ ] 2. Project rename — schedule for the next release (after v1.6.4); name still undecided
-    (2026-12-15). TerraSentinel rejected (too common), Quantum-Sentinel floated but not
-    convincing; user may tie it to the MayDay identity.
-    - Drop "CYD" for future ports (larger screens, other boards, T-Deck). Both
-      names hardware-agnostic, one-word, honest.
-    - Do it with the directory/URL change; no page slot. (Was planned for v2.0,
-      moved up to the next release on 2026-12-15.)
-    - Rename touches: splash text, README title and User-Agent strings, the repo
-      URL, the 2-USB launcher app name, and the Worker name if it follows.
-
-[ ] 3. AIR page — local AQI + pollutant detail (idea, 2026-12-02)
+[ ] 2. AIR page — local AQI + pollutant detail (idea, 2026-12-02)
     - Keyless data confirmed against the home location: Open-Meteo
       air-quality returns us_aqi 129 (matches the FIRETEAM reading),
       european_aqi, pm2_5 30.7, pm10 32, ozone 20, no2 40, so2 5.5, co 530,
@@ -48,10 +38,10 @@ CYD-Weather TODO
       24 h AQI bars with the current hour marked and the peak annotated, a
       UV/AOD/EAQI strip, optional pollen line.
 
-[x] 4. WX MAP point labels at 10 px were crowded (2026-12-14) — done v1.6.4
+[x] 3. WX MAP point labels at 10 px were crowded (2026-12-14) — done v1.6.4
     - Point labels now use the 8 px face (SIGN_XS); the legend bar stays 10 px.
 
-[ ] 5. SETTINGS sleep-timer buttons — labels barely readable (2026-12-15)
+[ ] 4. SETTINGS sleep-timer buttons — labels barely readable (2026-12-15)
     - The five quick buttons (OFF / 15s / 30s / 1m / 5m) are narrow at 8 px;
       widen them toward the LIGHT OFF / REFRESH column so each label fits with
       room, keeping the right-hand 2x2 block where it is.
