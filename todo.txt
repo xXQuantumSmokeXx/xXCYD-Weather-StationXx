@@ -14,7 +14,7 @@ CYD-Weather TODO
 
 [ ] 2. Project rename — schedule for the next release (after v1.6.4); name still undecided
     (2026-12-15). TerraSentinel rejected (too common), Quantum-Sentinel floated but not
-    convincing; user may tie it to the MayDay / Quantum-Smoke identity.
+    convincing; user may tie it to the MayDay identity.
     - Drop "CYD" for future ports (larger screens, other boards, T-Deck). Both
       names hardware-agnostic, one-word, honest.
     - Do it with the directory/URL change; no page slot. (Was planned for v2.0,
