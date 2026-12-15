@@ -222,7 +222,7 @@ static void drawNewsList(TFT_eSPI &tft) {
     int gap = 0;
     if (count > 1) {
         gap = (avail - total) / (count - 1);
-        if (gap > 8) gap = 8;
+        if (gap > 4) gap = 4;
         if (gap < 0) gap = 0;
     }
 

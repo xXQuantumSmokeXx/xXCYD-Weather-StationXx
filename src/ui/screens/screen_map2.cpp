@@ -195,8 +195,8 @@ static void drawTempLabel(TFT_eSPI &tft, int x, int y, int tempF) {
     if (tempF <= -900) return;
     char buf[8];
     snprintf(buf, sizeof(buf), "%d", tempF);
-    int tw = signWidth(tft, buf, SIGN_SM);
-    signText(tft, buf, x - tw / 2, y - 12, SIGN_SM, tempColor(tempF), COL_BG);
+    int tw = signWidth(tft, buf, SIGN_XS);
+    signText(tft, buf, x - tw / 2, y - 12, SIGN_XS, tempColor(tempF), COL_BG);
 }
 
 static void drawWindIcon(TFT_eSPI &tft, int x, int y, int mph, int dir) {
@@ -208,22 +208,22 @@ static void drawRainLabel(TFT_eSPI &tft, int x, int y, int rain100) {
     if (rain100 < 5) return;            // under 0.05" is not worth a label
     char buf[8];
     snprintf(buf, sizeof(buf), "%.1f", rain100 / 100.0f);
-    int tw = signWidth(tft, buf, SIGN_SM);
+    int tw = signWidth(tft, buf, SIGN_XS);
     int lx = x + 13 - tw;
     if (lx + tw > SCREEN_W - 1) lx = SCREEN_W - 1 - tw;
     if (lx < 0) lx = 0;
-    signText(tft, buf, lx, y - 12, SIGN_SM, rainColor(rain100), COL_BG);
+    signText(tft, buf, lx, y - 12, SIGN_XS, rainColor(rain100), COL_BG);
 }
 
 static void drawSmokeLabel(TFT_eSPI &tft, int x, int y, int aqi) {
     if (aqi <= 50) return;
     char buf[8];
     snprintf(buf, sizeof(buf), "%d", aqi);
-    int tw = signWidth(tft, buf, SIGN_SM);
+    int tw = signWidth(tft, buf, SIGN_XS);
     int lx = x + 13 - tw;
     if (lx + tw > SCREEN_W - 1) lx = SCREEN_W - 1 - tw;
     if (lx < 0) lx = 0;
-    signText(tft, buf, lx, y, SIGN_SM, aqiColor(aqi), COL_BG);
+    signText(tft, buf, lx, y, SIGN_XS, aqiColor(aqi), COL_BG);
 }
 
 // ── Layer bar ───────────────────────────────────────────────────────────────

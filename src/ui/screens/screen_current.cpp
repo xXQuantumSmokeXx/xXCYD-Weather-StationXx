@@ -214,8 +214,9 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
     if (flBuf[0] >= 'a' && flBuf[0] <= 'z') flBuf[0] = (char)(flBuf[0] - 'a' + 'A');
     int lw = signText(tft, flBuf, DX, CONTENT_Y + 68, SIGN_SM, g_themeColor, COL_BG);
     snprintf(buf, sizeof(buf), "%d", (int)roundf(flValue));
-    int fw = signText(tft, buf, DX + lw, CONTENT_Y + 65, SIGN_BAR, COL_WHITE, COL_BG);
-    signText(tft, "\xC2\xB0""F", DX + lw + fw, CONTENT_Y + 65, SIGN_BAR, g_themeColor, COL_BG);
+    // Value nudged 3 px right and down to share the label's baseline.
+    int fw = signText(tft, buf, DX + lw + 3, CONTENT_Y + 67, SIGN_BAR, COL_WHITE, COL_BG);
+    signText(tft, "\xC2\xB0""F", DX + lw + 3 + fw, CONTENT_Y + 67, SIGN_BAR, g_themeColor, COL_BG);
 
     // Separator
     tft.drawFastHLine(DX, CONTENT_Y + 84, DW, COL_THEME_DIM);

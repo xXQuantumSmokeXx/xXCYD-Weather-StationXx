@@ -142,7 +142,7 @@ void screenPlannerDraw(TFT_eSPI &tft, bool wifiOk) {
     if (dayLen > 0) {
         int h = dayLen / 60, m = dayLen % 60;
         snprintf(buf, sizeof(buf), "%dh %02dm of daylight", h, m);
-        signCenter(tft, buf, SCREEN_W / 2, y + 1, SIGN_MD, COL_WHITE, COL_BG);
+        signCenter(tft, buf, SCREEN_W / 2, y + 1, SIGN_BAR, COL_WHITE, COL_BG);
         y += 18;
     }
     tft.drawFastHLine(40, y, SCREEN_W - 80, g_themeColor);

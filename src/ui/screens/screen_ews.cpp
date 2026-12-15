@@ -203,8 +203,9 @@ void screenEwsDraw(TFT_eSPI &tft, bool wifiOk) {
     const int col2x = 160;
 
     auto drawStatRow = [&](int x, const char *label, const char *value, uint16_t vcol) {
-        int lw2 = signText(tft, label, x, y + 1, SIGN_MD, g_themeColor, COL_BG);
-        signText(tft, value, x + lw2 + 6, y + 1, SIGN_MD, vcol, COL_BG);
+        // 10 px, same as the footer line.
+        int lw2 = signText(tft, label, x, y + 1, SIGN_SM, g_themeColor, COL_BG);
+        signText(tft, value, x + lw2 + 6, y + 1, SIGN_SM, vcol, COL_BG);
     };
 
     char buf[16];
@@ -228,9 +229,22 @@ void screenEwsDraw(TFT_eSPI &tft, bool wifiOk) {
 
     // ── Bottom: update info ───────────────────────────────────────────────
     y += 24;
-    char upd[64];
-    snprintf(upd, sizeof(upd), "Updated %s", s_updated);
-    signText(tft, upd, 16, y + 3, SIGN_SM, g_themeColor, COL_BG);
+    // "Updated 05:59 local" - the time value itself is white, the words are
+    // theme-coloured, same on the sync clock at the right.
+    {
+        int x = 16;
+        x += signText(tft, "Updated ", x, y + 3, SIGN_SM, g_themeColor, COL_BG);
+        char tval[16];
+        size_t ti = 0;
+        while (s_updated[ti] && s_updated[ti] != ' ' && ti < sizeof(tval) - 1) {
+            tval[ti] = s_updated[ti];
+            ti++;
+        }
+        tval[ti] = '\0';
+        x += signText(tft, tval, x, y + 3, SIGN_SM, COL_WHITE, COL_BG);
+        const char *rest = s_updated + ti;
+        if (*rest) signText(tft, rest, x, y + 3, SIGN_SM, g_themeColor, COL_BG);
+    }
 
     // Credit under the right-hand stat column (Deviation). No second timestamp:
     // at 8 px there is no room for it beside the credit, and it duplicated the
@@ -241,7 +255,7 @@ void screenEwsDraw(TFT_eSPI &tft, bool wifiOk) {
     // Worker sync time, bare and right-aligned: fits in the space after the
     // credit (a "SYNC " prefix does not).
     signText(tft, s_sync, SCREEN_W - 10 - signWidth(tft, s_sync, SIGN_SM), y + 3,
-             SIGN_SM, g_themeColor, COL_BG);
+             SIGN_SM, COL_WHITE, COL_BG);
 }
 
 // ── Tap — force refresh ──────────────────────────────────────────────────────

@@ -58,7 +58,8 @@ void screenForecastDraw(TFT_eSPI &tft, bool wifiOk) {
         signCenter(tft, label, cx, CONTENT_Y + OFF_DAY + 1, SIGN_MD, COL_WHITE, bg);
 
         // ── Icon ──────────────────────────────────────────────────────────
-        drawWmoIcon(tft, g_daily[i].weather_code, cx, CONTENT_Y + OFF_ICON, ICON_R, g_themeColor);
+        drawWmoIcon(tft, g_daily[i].weather_code, cx, CONTENT_Y + OFF_ICON, ICON_R,
+                    g_themeColor, 12);
 
         char buf[12];
 

@@ -64,7 +64,8 @@ void screenHourlyDraw(TFT_eSPI &tft, bool wifiOk) {
         signCenter(tft, buf, cx, y + OFF_HOUR + 1, SIGN_MD, COL_WHITE, COL_BG);
 
         // ── Icon ──────────────────────────────────────────────────────────
-        drawWmoIcon(tft, g_hourly[i].weather_code, cx, y + OFF_ICON, ICON_R, g_themeColor);
+        drawWmoIcon(tft, g_hourly[i].weather_code, cx, y + OFF_ICON, ICON_R, g_themeColor,
+                    g_hourly[i].hour);
 
         // ── Temperature ───────────────────────────────────────────────────
         snprintf(buf, sizeof(buf), "%d", (int)roundf(g_hourly[i].temp));
