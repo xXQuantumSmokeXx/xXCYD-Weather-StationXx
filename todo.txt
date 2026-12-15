@@ -38,8 +38,18 @@ CYD-Weather TODO
       24 h AQI bars with the current hour marked and the peak annotated, a
       UV/AOD/EAQI strip, optional pollen line.
 
-[x] 3. WX MAP point labels at 10 px were crowded (2026-12-14) — done v1.6.4
-    - Point labels now use the 8 px face (SIGN_XS); the legend bar stays 10 px.
+[ ] 3. WX MAP point labels — still crowded, needs a rethink (revisit)
+    - v1.6.4 dropped the temp / rain / smoke labels to the 8 px face (legend
+      stays 10 px), but the map is still dense over the midwest/east and it
+      does not feel resolved.
+    - Undecided what the page should show at a glance. Options to try:
+      * skip a label when its box overlaps one already drawn this frame
+        (cheap, no data change, keeps every point marked);
+      * label only the strongest / selected-layer points (top N) instead of
+        every city;
+      * stagger labels above / below the marker by index to break up clusters;
+      * drop labels at low zoom, show them only when zoomed in.
+    - The data is fine; this is purely legibility.
 
 [ ] 4. SETTINGS sleep-timer buttons — labels barely readable (2026-12-15)
     - The five quick buttons (OFF / 15s / 30s / 1m / 5m) are narrow at 8 px;
