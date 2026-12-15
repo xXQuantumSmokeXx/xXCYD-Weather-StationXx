@@ -69,31 +69,48 @@ static float getMoonPhase() {
 }
 
 static const char* moonPhaseName(float phase) {
-    if (phase < 0.04f || phase > 0.96f) return "NEW MOON";
-    if (phase < 0.23f) return "WAX CRSC";
-    if (phase < 0.27f) return "1ST QTR";
-    if (phase < 0.48f) return "WAX GIBB";
-    if (phase < 0.52f) return "FULL MOON";
-    if (phase < 0.73f) return "WAN GIBB";
-    if (phase < 0.77f) return "3RD QTR";
-    return "WAN CRSC";
+    if (phase < 0.04f || phase > 0.96f) return "New Moon";
+    if (phase < 0.23f) return "Waxing Crescent";
+    if (phase < 0.27f) return "First Quarter";
+    if (phase < 0.48f) return "Waxing Gibbous";
+    if (phase < 0.52f) return "Full Moon";
+    if (phase < 0.73f) return "Waning Gibbous";
+    if (phase < 0.77f) return "Third Quarter";
+    return "Waning Crescent";
+}
+
+static inline uint16_t moonBlend(uint16_t fg, uint16_t bg, uint8_t a) {
+    uint32_t r = ((fg >> 11) & 0x1F) * a + ((bg >> 11) & 0x1F) * (255 - a);
+    uint32_t g = ((fg >>  5) & 0x3F) * a + ((bg >>  5) & 0x3F) * (255 - a);
+    uint32_t b = (fg        & 0x1F) * a + (bg        & 0x1F) * (255 - a);
+    return (uint16_t)(((r / 255) << 11) | ((g / 255) << 5) | (b / 255));
 }
 
 static void drawMoonPhase(TFT_eSPI &tft, int cx, int cy, int r, float phase) {
-    tft.fillCircle(cx, cy, r, COL_BG);
-    for (int dy = -(r - 1); dy <= r - 1; dy++) {
-        int hw = (int)sqrtf((float)(r * r - dy * dy));
-        if (hw == 0) continue;
-        int x1, x2;
-        if (phase <= 0.5f) {
-            int termX = (int)(hw * (1.0f - 4.0f * phase));
-            x1 = cx + termX;  x2 = cx + hw;
-        } else {
-            int termX = (int)(hw * (3.0f - 4.0f * phase));
-            x1 = cx - hw;     x2 = cx + termX;
+    // 3x3 supersampled disc: both the terminator and the lit limb are blended,
+    // so the phase edge no longer steps one pixel per row.
+    const int r2 = r * r;
+    for (int dy = -r; dy <= r; dy++) {
+        for (int dx = -r; dx <= r; dx++) {
+            int lit = 0, disk = 0;
+            for (int sy = 0; sy < 3; sy++) {
+                for (int sx = 0; sx < 3; sx++) {
+                    float fx = dx + (sx + 0.5f) / 3.0f - 0.5f;
+                    float fy = dy + (sy + 0.5f) / 3.0f - 0.5f;
+                    if (fx * fx + fy * fy > (float)r2) continue;
+                    disk++;
+                    float hw = sqrtf((float)r2 - fy * fy);
+                    bool isLit = (phase <= 0.5f)
+                        ? (fx >= hw * (1.0f - 4.0f * phase))
+                        : (fx <= hw * (3.0f - 4.0f * phase));
+                    if (isLit) lit++;
+                }
+            }
+            if (disk == 0) continue;
+            uint16_t c = COL_BG;
+            if (lit > 0) c = moonBlend(g_themeColor, COL_BG, (uint8_t)(lit * 255 / 9));
+            tft.drawPixel(cx + dx, cy + dy, c);
         }
-        if (x2 > x1)
-            tft.drawFastHLine(x1, cy + dy, x2 - x1, g_themeColor);
     }
     tft.drawSmoothCircle(cx, cy, r, COL_THEME_DIM, COL_BG);
 }
@@ -230,7 +247,9 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
         : (1.5f - moonPhase) * 29.53f;
 
     const char *pname = moonPhaseName(moonPhase);
-    signCenter(tft, pname, MCX, CONTENT_Y + 4, SIGN_SM, g_themeColor, COL_BG);
+    // Full phase names at 8 px: 10 px would run past the right edge for
+    // "Waxing Crescent" (107 px centred on x=275).
+    signCenter(tft, pname, MCX, CONTENT_Y + 4, SIGN_XS, g_themeColor, COL_BG);
 
     drawMoonPhase(tft, MCX, MCY, MOON_R, moonPhase);
 

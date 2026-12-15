@@ -187,7 +187,7 @@ static void splitTitle(TFT_eSPI &tft, const char *title, int maxPx, String &line
 #define NEWS_MARGIN     8
 #define NEWS_LINE_W     (SCREEN_W - NEWS_MARGIN * 2)
 #define NEWS_HEADER_H   22
-#define NEWS_ROW_H      22
+#define NEWS_ROW_H      28
 
 static void drawNewsList(TFT_eSPI &tft) {
     char hdr[32];
@@ -207,41 +207,23 @@ static void drawNewsList(TFT_eSPI &tft) {
     signBegin(tft, SIGN_SM);
     tft.setTextColor(g_themeColor, COL_BG);
 
-    // Pass 1: fit the list, then share any leftover height between the gaps so
-    // the last headline reaches the bottom bar instead of leaving a dead strip.
-    int avail = bottom - top;
-    int total = 0, count = 0;
+    // Same 14 px line pitch as the FIRES list: two-line items are 28 px tall,
+    // one-liners 14 px, and the leftover height stays at the bottom instead of
+    // being spread between articles.
     for (int i = s_scrollOff; i < s_count; i++) {
-        String t1, t2;
-        splitTitle(tft, s_items[i].title, NEWS_LINE_W, t1, t2);
-        int rowH = t2.length() ? NEWS_ROW_H : NEWS_ROW_H - 9;
-        if (total + rowH > avail) break;
-        total += rowH;
-        count++;
-    }
-    int gap = 0;
-    if (count > 1) {
-        gap = (avail - total) / (count - 1);
-        if (gap > 4) gap = 4;
-        if (gap < 0) gap = 0;
-    }
-
-    for (int i = s_scrollOff; i < s_scrollOff + count; i++) {
         String l1, l2;
         splitTitle(tft, s_items[i].title, NEWS_LINE_W, l1, l2);
-        int rowH = l2.length() ? NEWS_ROW_H : NEWS_ROW_H - 9;
-        if (l2.length() == 0) {
-            tft.setCursor(NEWS_MARGIN, y - 1);
-            tft.print(l1);
-        } else {
-            int l2w = tft.textWidth(l2);
-            if (l2w > NEWS_LINE_W) l2 = fitText(tft, l2.c_str(), NEWS_LINE_W);
-            tft.setCursor(NEWS_MARGIN, y - 1);
-            tft.print(l1);
-            tft.setCursor(NEWS_MARGIN, y + 9);
+        int rowH = l2.length() ? NEWS_ROW_H : NEWS_ROW_H / 2;
+        if (y + rowH > bottom) break;
+        int l2w = tft.textWidth(l2);
+        if (l2w > NEWS_LINE_W) l2 = fitText(tft, l2.c_str(), NEWS_LINE_W);
+        tft.setCursor(NEWS_MARGIN, y + 2);
+        tft.print(l1);
+        if (l2.length()) {
+            tft.setCursor(NEWS_MARGIN, y + 16);
             tft.print(l2);
         }
-        y += rowH + gap;
+        y += rowH;
     }
     signEnd(tft);
 }
