@@ -152,7 +152,7 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
     // ── LEFT: weather icon + condition ───────────────────────────────────
     drawWmoIcon(tft, g_current.weather_code, ICX, ICY, ICR, g_themeColor);
     const char *cond = wmoDescription(g_current.weather_code);
-    signCenter(tft, cond, LEFT_W / 2, ICY + ICR, SIGN_MD, g_themeColor, COL_BG);
+    signCenter(tft, cond, LEFT_W / 2, ICY + ICR + 2, SIGN_MD, g_themeColor, COL_BG);
 
     // ── LEFT: HI / LO in font 7 (7-seg, same style as main temp) ────────
     // Positions tight-fit for ICR=24: condY ends at ~96, loVal ends at ~215
@@ -247,7 +247,7 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
         : (1.5f - moonPhase) * 29.53f;
 
     const char *pname = moonPhaseName(moonPhase);
-    signCenter(tft, pname, MCX, CONTENT_Y + 4, SIGN_SM, g_themeColor, COL_BG);
+    signCenter(tft, pname, MCX, CONTENT_Y + 4, SIGN_SM, COL_WHITE, COL_BG);
 
     drawMoonPhase(tft, MCX, MCY, MOON_R, moonPhase);
 

@@ -31,6 +31,12 @@ ICONS = [
 
 SIZES = [48, 40, 32]
 
+# Some masters are square and would fill the whole box, which makes them read
+# larger than the cloud icons (whose box width is the cloud's width). Scale
+# those down so the moon disc matches the designer's proportion to the clouds
+# (256 / 320 = 0.8 in the 128 px viewBox).
+SCALE = {"clear-night": 0.8}
+
 
 def rgb565(r, g, b):
     return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
@@ -45,7 +51,7 @@ def load_cropped(name):
     x0, y0, x1, y1 = bbox
     side = max(x1 - x0, y1 - y0)
     # 4 % breathing room inside the square so antialiased pixels are not cut.
-    side = int(round(side * 1.08))
+    side = int(round(side * 1.08 / SCALE.get(name, 1.0)))
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     left = int(round(cx - side / 2))
     top = int(round(cy - side / 2))

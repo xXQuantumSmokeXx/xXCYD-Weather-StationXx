@@ -22,6 +22,12 @@ int  signText(TFT_eSPI &tft, const char *s, int x, int y, int size,
 void signCenter(TFT_eSPI &tft, const char *s, int cx, int y, int size,
                 uint16_t fg, uint16_t bg);
 
+// Letter-spaced variants (tracking in px between glyphs) for the tight
+// SETTINGS button rows. Drawn glyph by glyph.
+int  signWidthTracked(TFT_eSPI &tft, const char *s, int size, int track);
+int  signTextTracked(TFT_eSPI &tft, const char *s, int x, int y, int size,
+                     int track, uint16_t fg, uint16_t bg);
+
 int  mixWidth(TFT_eSPI &tft, const char *s, int size);
 int  mixText(TFT_eSPI &tft, const char *s, int x, int y, int size,
              uint16_t fg, uint16_t bg);

@@ -19,13 +19,18 @@
 #define SLP_LABEL_Y   (CONTENT_Y + 4)    // 27
 #define SLP_BTN_Y0    (SLP_LABEL_Y + 9)  // 36
 #define SLP_BTN_H     13
-#define SLP_BTN_W     28
 #define SLP_COUNT      5
 #define SLP_GAP        2
+// The row spans the same left-column width as the SCHED / SLEEP / WAKE row
+// below it; the last button takes the leftover so the two rows end level.
+#define SLP_AVAIL     (BTN_X1 - 4 - SEC2_X)
+#define SLP_BTN_W     ((SLP_AVAIL - (SLP_COUNT - 1) * SLP_GAP) / SLP_COUNT)
+#define SLP_LAST_W    ((SEC2_X + SLP_AVAIL) - \
+                       (SEC2_X + (SLP_COUNT - 1) * (SLP_BTN_W + SLP_GAP)))
 
 // Schedule row — 3 buttons under sleep timer
 #define SCHED_BTN_Y    (SLP_BTN_Y0 + SLP_BTN_H + 1)   // 50
-#define SCHED_PAD      3
+#define SCHED_PAD      1
 #define SLEEP_W        64
 #define SCHED_GAP      2
 #define SCHED_COUNT    5
@@ -36,10 +41,12 @@ static int s_schedX1 = 0, s_schedW = 0;
 static int s_schedX2 = 0, s_sleepW = 0;
 static int s_schedX3 = 0, s_wakeW  = 0;
 
-// Right column — 2×2 grid
-#define BTN_X1       180
+// Right column — 2×2 grid. Narrower than the 65 px it was: the labels are
+// 39-46 px at the 8 px face, so 54 px still leaves 4-7 px either side and the
+// freed 22 px goes to the sleep-timer rows on the left.
+#define BTN_X1       202
 #define BTN_X2       (BTN_X1 + BTN_SQ_W + 2)   // 247
-#define BTN_SQ_W     65
+#define BTN_SQ_W     54
 #define BTN_SQ_H     18
 
 #define EINK_X       BTN_X1
@@ -58,22 +65,25 @@ static int s_schedX3 = 0, s_wakeW  = 0;
 #define SEC2_X       8
 #define SEC2_W       (SCREEN_W - 2 * SEC2_X)   // 304
 
-#define BRI_LABEL_Y  (DIV1_Y + 4)               // 71
-#define BRI_BTN_Y0   (BRI_LABEL_Y + 8)          // 79
+// Section titles sit 2 px under the block above them and their controls start
+// 4 px under the title's ink (cursor = previous block bottom + 2, controls =
+// cursor + 13). The SLEEP TIMER title itself is 2 px under the content top.
+#define BRI_LABEL_Y  (DIV1_Y + 4)               // 71, title cursor at -6 = 65
+#define BRI_BTN_Y0   (BRI_LABEL_Y + 7)          // 78
 #define BRI_BTN_H    18
 #define BRI_BTN_W    ((SEC2_W - (BRI_LEVELS - 1) * 3) / BRI_LEVELS)  // 48
 
-#define ROT_LABEL_Y  (BRI_BTN_Y0 + BRI_BTN_H + 4)   // 101
-#define ROT_BTN_Y0   (ROT_LABEL_Y + 8)               // 109
-#define ROT_BTN_H    18
+#define ROT_LABEL_Y  (BRI_BTN_Y0 + BRI_BTN_H + 6)   // 102, title cursor at -4 = 98
+#define ROT_BTN_Y0   (ROT_LABEL_Y + 9)               // 111
+#define ROT_BTN_H    16
 #define ROT_BTN_COUNT 5
 #define ROT_BTN_W    ((SEC2_W - (ROT_BTN_COUNT - 1) * 3) / ROT_BTN_COUNT)  // 58
 
 // Page rotation — 2 rows × 7 columns, all 14 cells real.  PAGE_COUNT is the
 // number of rotation pages (0-13, MAP and WX MAP last); SETTINGS is screen
 // 14 and is not part of the rotation.
-#define PAGE_LABEL_Y (ROT_BTN_Y0 + ROT_BTN_H + 4)    // 131
-#define PAGE_BTN_Y0  (PAGE_LABEL_Y + 8)               // 139
+#define PAGE_LABEL_Y (ROT_BTN_Y0 + ROT_BTN_H + 6)    // 133, title cursor at -4 = 129
+#define PAGE_BTN_Y0  (PAGE_LABEL_Y + 9)               // 142
 #define PAGE_BTN_H   18
 #define PAGE_GAP     2
 #define PAGE_COUNT   14
@@ -84,8 +94,8 @@ static int s_schedX3 = 0, s_wakeW  = 0;
 #define PAGE_BTN_W   ((SEC2_W - (PAGE_COLS - 1) * PAGE_GAP) / PAGE_COLS)  // 41
 
 // Section 3 — Theme Color (bottom)
-#define THEME_LABEL_Y (PAGE_BTN_Y0 + PAGE_ROWS * PAGE_BTN_H + (PAGE_ROWS - 1) * PAGE_ROW_GAP + 4)  // 181
-#define SWATCH_Y0     (THEME_LABEL_Y + 10)  // 191
+#define THEME_LABEL_Y (PAGE_BTN_Y0 + PAGE_ROWS * PAGE_BTN_H + (PAGE_ROWS - 1) * PAGE_ROW_GAP + 4)  // 178
+#define SWATCH_Y0     (THEME_LABEL_Y + 9)  // 187
 #define SWATCH_H      20
 #define SWATCH_W      ((SEC2_W - (THEME_COUNT - 1) * 2) / THEME_COUNT)  // 32
 #define SWATCH_PAD    2
@@ -317,22 +327,26 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
     slpCacheLoad();
 
     // ── Section 1: Sleep Timer ──────────────────────────────────────────────────
-    signText(tft, "SLEEP TIMER", SEC2_X, SLP_LABEL_Y - 2, SIGN_SM, g_themeColor, COL_BG);
+    signText(tft, "SLEEP TIMER", SEC2_X, SLP_LABEL_Y - 4, SIGN_SM, g_themeColor, COL_BG);
 
     for (int i = 0; i < SLP_COUNT; i++) {
         int bx = SEC2_X + i * (SLP_BTN_W + SLP_GAP);
+        int bw = (i == SLP_COUNT - 1) ? SLP_LAST_W : SLP_BTN_W;
         int by = SLP_BTN_Y0;
-        tft.fillRect(bx, by, SLP_BTN_W, SLP_BTN_H, COL_INPUTBG);
+        tft.fillRect(bx, by, bw, SLP_BTN_H, COL_INPUTBG);
         if (i == s_slpTimer) {
-            tft.drawRect(bx - 1, by - 1, SLP_BTN_W + 2, SLP_BTN_H + 2, g_themeColor);
+            tft.drawRect(bx - 1, by - 1, bw + 2, SLP_BTN_H + 2, g_themeColor);
             tft.setTextColor(g_themeColor, COL_INPUTBG);
         } else {
-            tft.drawRect(bx, by, SLP_BTN_W, SLP_BTN_H, COL_THEME_DIM);
+            tft.drawRect(bx, by, bw, SLP_BTN_H, COL_THEME_DIM);
             tft.setTextColor(COL_THEME_DIM, COL_INPUTBG);
         }
-        int tw = tinyWidth(tft, s_slpLabels[i]);
-        tinyText(tft, s_slpLabels[i], bx + (SLP_BTN_W - tw) / 2, by + (SLP_BTN_H - 8) / 2,
-                  i == s_slpTimer ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
+        // The row now runs right up to the LIGHT OFF column, so the labels go
+        // up a size from the 8 px face.
+        int tw = signWidthTracked(tft, s_slpLabels[i], SIGN_SM, 1);
+        signTextTracked(tft, s_slpLabels[i], bx + (bw - tw) / 2, by + 2,
+                        SIGN_SM, 1,
+                        i == s_slpTimer ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
     }
 
     // ── Schedule row ───────────────────────────────────────────────────────────
@@ -341,19 +355,31 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
         int by = SCHED_BTN_Y;
 
         // Measure text and compute tight-fit button widths
-        int schedTw = tinyWidth(tft, "SCHED");
+        int schedTw = signWidthTracked(tft, "SCHED", SIGN_XS, 1);
 
         char sleepBuf[12];
         snprintf(sleepBuf, sizeof(sleepBuf), "SLEEP %s", s_sleepHourLabels[s_sleepHourIdx]);
-        int sleepTw = tinyWidth(tft, sleepBuf);
+        int sleepTw = signWidthTracked(tft, sleepBuf, SIGN_XS, 1);
 
         char wakeBuf[12];
         snprintf(wakeBuf, sizeof(wakeBuf), "WAKE %s", s_wakeHourLabels[s_wakeHourIdx]);
-        int wakeTw = tinyWidth(tft, wakeBuf);
+        int wakeTw = signWidthTracked(tft, wakeBuf, SIGN_XS, 1);
 
         int schedW = schedTw + SCHED_PAD * 2;
         int sleepW = SLEEP_W;   // fixed width, leave as is
         int wakeW  = wakeTw + SCHED_PAD * 2;
+
+        // Stretch the three across the full left column so they end level with
+        // the sleep-timer row, 4 px short of the LIGHT OFF buttons.
+        int avail = (BTN_X1 - 4) - SEC2_X;
+        int base  = schedW + sleepW + wakeW + SCHED_GAP * 2;
+        if (base < avail) {
+            int extra = avail - base;
+            int add   = extra / 3;
+            schedW += add;
+            sleepW += add;
+            wakeW  += extra - 2 * add;
+        }
 
         int x1 = SEC2_X;
         int x2 = x1 + schedW + SCHED_GAP;
@@ -374,8 +400,9 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
                 tft.drawRect(x1, by, schedW, SLP_BTN_H, COL_THEME_DIM);
                 tft.setTextColor(COL_THEME_DIM, COL_INPUTBG);
             }
-            tinyText(tft, "SCHED", x1 + (schedW - schedTw) / 2, by + (SLP_BTN_H - 8) / 2 + 2,
-                      s_schedEnabled ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
+            signTextTracked(tft, "SCHED", x1 + (schedW - schedTw) / 2, by + 2,
+                            SIGN_XS, 1,
+                            s_schedEnabled ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
         }
         // Button 2: Sleep time (unchanged)
         {
@@ -387,8 +414,9 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
                 tft.drawRect(x2, by, sleepW, SLP_BTN_H, COL_THEME_DIM);
                 tft.setTextColor(COL_THEME_DIM, COL_INPUTBG);
             }
-            tinyText(tft, sleepBuf, x2 + (sleepW - sleepTw) / 2, by + (SLP_BTN_H - 8) / 2 + 2,
-                      s_schedEnabled ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
+            signTextTracked(tft, sleepBuf, x2 + (sleepW - sleepTw) / 2, by + 2,
+                            SIGN_XS, 1,
+                            s_schedEnabled ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
         }
         // Button 3: Wake time (tight-fit)
         {
@@ -400,8 +428,9 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
                 tft.drawRect(x3, by, wakeW, SLP_BTN_H, COL_THEME_DIM);
                 tft.setTextColor(COL_THEME_DIM, COL_INPUTBG);
             }
-            tinyText(tft, wakeBuf, x3 + (wakeW - wakeTw) / 2, by + (SLP_BTN_H - 8) / 2 + 2,
-                      s_schedEnabled ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
+            signTextTracked(tft, wakeBuf, x3 + (wakeW - wakeTw) / 2, by + 2,
+                            SIGN_XS, 1,
+                            s_schedEnabled ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
         }
     }
 
@@ -457,10 +486,8 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
     }
 
     // Divider 1
-    tft.drawFastHLine(0, DIV1_Y, SCREEN_W, COL_DIM);
-
     // ── Section 2: Brightness ─────────────────────────────────────────────────
-    signText(tft, "BRIGHTNESS", SEC2_X, BRI_LABEL_Y - 2, SIGN_SM, g_themeColor, COL_BG);
+    signText(tft, "BRIGHTNESS", SEC2_X, BRI_LABEL_Y - 6, SIGN_SM, g_themeColor, COL_BG);
 
     int activeBri = brightnessGetLevel();
     for (int i = 0; i < BRI_LEVELS; i++) {
@@ -474,14 +501,15 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
         tft.drawRect(bx, by, BRI_BTN_W, BRI_BTN_H, COL_THEME_DIM);
         tft.setTextColor(COL_THEME_DIM, COL_INPUTBG);
         }
-        int tw = tinyWidth(tft, s_briLabels[i]);
-        tinyText(tft, s_briLabels[i], bx + (BRI_BTN_W - tw) / 2, by + (BRI_BTN_H - 8) / 2,
-                  i == activeBri ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
+        int tw = signWidthTracked(tft, s_briLabels[i], SIGN_XS, 2);
+        signTextTracked(tft, s_briLabels[i], bx + (BRI_BTN_W - tw) / 2, by + 3,
+                        SIGN_XS, 2,
+                        i == activeBri ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
     }
 
     // ── Section 2: Rotate ─────────────────────────────────────────────────────
     autoRotLoad();
-    signText(tft, "ROTATE", SEC2_X, ROT_LABEL_Y - 2, SIGN_SM, g_themeColor, COL_BG);
+    signText(tft, "ROTATE", SEC2_X, ROT_LABEL_Y - 4, SIGN_SM, g_themeColor, COL_BG);
 
     for (int i = 0; i < ROT_BTN_COUNT; i++) {
         int bx = SEC2_X + i * (ROT_BTN_W + 3);
@@ -494,15 +522,16 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
         tft.drawRect(bx, by, ROT_BTN_W, ROT_BTN_H, COL_THEME_DIM);
         tft.setTextColor(COL_THEME_DIM, COL_INPUTBG);
         }
-        int tw = tinyWidth(tft, s_rotLabels[i]);
-        tinyText(tft, s_rotLabels[i], bx + (ROT_BTN_W - tw) / 2, by + (ROT_BTN_H - 8) / 2,
-                  i == s_autoRotSel ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
+        int tw = signWidthTracked(tft, s_rotLabels[i], SIGN_XS, 2);
+        signTextTracked(tft, s_rotLabels[i], bx + (ROT_BTN_W - tw) / 2, by + 3,
+                        SIGN_XS, 2,
+                        i == s_autoRotSel ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
     }
 
     // ── Section 2: Page Rotation checkboxes (2 rows × 7, last cell reserved) ──
     pageMaskLoad();
     favMaskLoad();
-    signText(tft, "PAGE ROTATION", SEC2_X, PAGE_LABEL_Y - 2, SIGN_SM, g_themeColor, COL_BG);
+    signText(tft, "PAGE ROTATION", SEC2_X, PAGE_LABEL_Y - 4, SIGN_SM, g_themeColor, COL_BG);
 
     for (int i = 0; i < PAGE_GRID; i++) {
         int col = i % PAGE_COLS;
@@ -533,7 +562,7 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
     }
 
     // ── Section 3: Theme Color (bottom) ───────────────────────────────────────
-    signText(tft, "THEME COLOR", SEC2_X, THEME_LABEL_Y - 2, SIGN_SM, g_themeColor, COL_BG);
+    signText(tft, "THEME COLOR", SEC2_X, THEME_LABEL_Y - 4, SIGN_SM, g_themeColor, COL_BG);
 
     int activeTheme = themeColorGetIdx();
     for (int i = 0; i < THEME_COUNT; i++) {
@@ -587,7 +616,8 @@ bool screenSettingsTap(TFT_eSPI &tft, int16_t tx, int16_t ty) {
     slpCacheLoad();
     for (int i = 0; i < SLP_COUNT; i++) {
         int bx = SEC2_X + i * (SLP_BTN_W + SLP_GAP);
-        if (tx >= bx && tx < bx + SLP_BTN_W &&
+        int bw = (i == SLP_COUNT - 1) ? SLP_LAST_W : SLP_BTN_W;
+        if (tx >= bx && tx < bx + bw &&
             ty >= SLP_BTN_Y0 && ty < SLP_BTN_Y0 + SLP_BTN_H) {
             s_slpTimer = i;
             slpCacheSave();

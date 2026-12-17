@@ -176,7 +176,7 @@ static void drawSolarContent(TFT_eSPI &tft) {
     signText(tft, "Kp INDEX", 8, CONTENT_Y + 4, SIGN_SM, g_themeColor, COL_BG);
 
     snprintf(buf, sizeof(buf), "%.1f", s_solar.kp);
-    sevenSegDraw(tft, buf, 8, CONTENT_Y + 19, 47, kc, COL_BG);
+    sevenSegDraw(tft, buf, 8, CONTENT_Y + 21, 47, kc, COL_BG);
 
     // The condition can be long ("G2 MODERATE" is 133 px at 15 px) and would
     // cross the divider at x=112; step down a size until it fits the column.
@@ -185,7 +185,7 @@ static void drawSolarContent(TFT_eSPI &tft) {
         int sz = SIGN_MD;
         if (signWidth(tft, cond, sz) > 100) sz = SIGN_BAR;
         if (signWidth(tft, cond, sz) > 100) sz = SIGN_SM;
-        signText(tft, cond, 8, CONTENT_Y + 75, sz, kc, COL_BG);
+        signText(tft, cond, 8, CONTENT_Y + 77, sz, kc, COL_BG);
     }
 
     tft.drawFastVLine(112, CONTENT_Y + 4, 88, g_themeColor);

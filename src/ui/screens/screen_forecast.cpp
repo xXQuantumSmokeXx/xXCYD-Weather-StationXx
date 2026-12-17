@@ -20,11 +20,11 @@ extern bool triggerWeatherRefresh();
 
 // Column layout; CONTENT_H = 194px
 #define OFF_DAY   2    // FONT_MD 16px → ends 18
-#define OFF_ICON  54   // icon center, r=20
-#define OFF_HI    90   // FONT_LG 26px → ends 116
-#define OFF_LO    120  // FONT_LG 26px → ends 146
-#define OFF_WIND  152  // FONT_MD 16px → ends 168
-#define OFF_COND  174  // FONT_SM 8px  → ends 182
+#define OFF_ICON  44   // icon center, r=20 (moved up 10px total)
+#define OFF_HI    92   // FONT_LG 26px → ends 118 (down 2px)
+#define OFF_LO    122  // FONT_LG 26px → ends 148 (down 2px)
+#define OFF_COND  66   // just under the weather icon (moved up 5px)
+#define OFF_WIND  159  // centred in the space between LO and the bottom bar
 
 void screenForecastDraw(TFT_eSPI &tft, bool wifiOk) {
     char timeStr[10]; timeGetShort(timeStr);
@@ -81,9 +81,9 @@ void screenForecastDraw(TFT_eSPI &tft, bool wifiOk) {
 
         // ── Condition ─────────────────────────────────────────────────────
         const char *cond = wmoDescription(g_daily[i].weather_code);
-        int cw = signWidth(tft, cond, SIGN_SM);
+        int cw = signWidth(tft, cond, SIGN_XS);
         if (cw <= DAY_W) {
-            signCenter(tft, cond, cx, CONTENT_Y + OFF_COND + 1, SIGN_SM, g_themeColor, bg);
+            signCenter(tft, cond, cx, CONTENT_Y + OFF_COND + 1, SIGN_XS, g_themeColor, bg);
         }
     }
 }

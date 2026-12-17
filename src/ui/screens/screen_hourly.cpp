@@ -24,7 +24,7 @@ extern bool triggerWeatherRefresh();
 
 // Cell layout — hour / icon / temp / wind
 #define OFF_HOUR  1    // FONT_MD 16px → ends 17
-#define OFF_ICON  32   // icon center, r=16
+#define OFF_ICON  34   // icon center, r=16 (nudged down 2px)
 #define OFF_TEMP  51   // FONT_LG 26px → ends 77
 #define OFF_WIND  79   // FONT_MD 16px → ends 95
 
@@ -69,7 +69,7 @@ void screenHourlyDraw(TFT_eSPI &tft, bool wifiOk) {
 
         // ── Temperature ───────────────────────────────────────────────────
         snprintf(buf, sizeof(buf), "%d", (int)roundf(g_hourly[i].temp));
-        sevenSegDegree(tft, buf, cx, y + OFF_TEMP, 22, COL_WHITE, COL_BG);
+        sevenSegDegree(tft, buf, cx, y + OFF_TEMP + 3, 22, COL_WHITE, COL_BG);
 
         // ── Wind ──────────────────────────────────────────────────────────
         snprintf(buf, sizeof(buf), "%dmph", (int)roundf(g_hourly[i].wind_speed));

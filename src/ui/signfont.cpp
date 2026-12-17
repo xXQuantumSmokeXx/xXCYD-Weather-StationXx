@@ -48,6 +48,33 @@ void signCenter(TFT_eSPI &tft, const char *s, int cx, int y, int size,
     signEnd(tft);
 }
 
+int signWidthTracked(TFT_eSPI &tft, const char *s, int size, int track) {
+    signBegin(tft, size);
+    int w = 0, n = 0;
+    for (const char *p = s; *p; p++, n++) {
+        char one[2] = { *p, '\0' };
+        w += tft.textWidth(one);
+    }
+    signEnd(tft);
+    return w + (n > 1 ? (n - 1) * track : 0);
+}
+
+int signTextTracked(TFT_eSPI &tft, const char *s, int x, int y, int size,
+                    int track, uint16_t fg, uint16_t bg) {
+    signBegin(tft, size);
+    tft.setTextColor(fg, bg);
+    const int x0 = x;
+    int n = 0;
+    for (const char *p = s; *p; p++, n++) {
+        char one[2] = { *p, '\0' };
+        tft.setCursor(x, y);
+        tft.print(one);
+        x += tft.textWidth(one) + track;
+    }
+    signEnd(tft);
+    return x - x0 - (n > 0 ? track : 0);
+}
+
 static bool isDigit(char c) { return c >= '0' && c <= '9'; }
 
 // A run of digits (and '.', ':', '-', '/') is drawn by the seven-segment

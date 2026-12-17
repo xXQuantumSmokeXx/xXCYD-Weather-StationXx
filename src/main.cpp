@@ -664,17 +664,17 @@ static void showSplashTo(TFT_eSPI &g, const char *msg) {
 
     int tw;
 
-    signBegin(g, SIGN_LG);
+    signBegin(g, SIGN_MD);
     g.setTextColor(g_themeColor, COL_BG);
     tw = g.textWidth("xXMayDayXx");
     g.setCursor((SCREEN_W - tw) / 2, 116);
     g.print("xXMayDayXx");
     signEnd(g);
 
-    signBegin(g, SIGN_MD);
+    signBegin(g, SIGN_BAR);
     g.setTextColor(COL_WHITE, COL_BG);
     tw = g.textWidth("xXCYD-Weather-StationXx");
-    g.setCursor((SCREEN_W - tw) / 2, 153);
+    g.setCursor((SCREEN_W - tw) / 2, 150);
     g.print("xXCYD-Weather-StationXx");
 
     g.setTextColor(g_themeColor, COL_BG);
