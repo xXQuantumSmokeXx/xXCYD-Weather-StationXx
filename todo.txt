@@ -51,13 +51,6 @@ CYD-Weather TODO
       * drop labels at low zoom, show them only when zoomed in.
     - The data is fine; this is purely legibility.
 
-[ ] 4. SETTINGS sleep-timer buttons — labels barely readable (2026-12-15)
-    - The five quick buttons (OFF / 15s / 30s / 1m / 5m) are narrow at 8 px;
-      widen them toward the LIGHT OFF / REFRESH column so each label fits with
-      room, keeping the right-hand 2x2 block where it is.
-    - Check the second row too (SCHED / SLEEP 8PM / WAKE 5AM) — it has the same
-      five-column split.
-
 Worker — /fireballs retired (2026-11-14)
 ----------------------------------------
 [x] /fireballs retired; the route is gone.
@@ -107,6 +100,28 @@ Worker — crew news digest (2026-11-17)
     - The plain /news used by the CYD is untouched: still 10 {title, when}
       items, verified live after the deploy. No device change, no firmware
       release.
+
+v1.6.5 — Personal Space
+------------------------------
+[x] SETTINGS sleep-timer buttons readable (2026-12-17)
+    - Right 2x2 block narrowed 65 -> 54 px (labels are 39-46 px at 8 px); the
+      left column extends to x=198. Sleep-timer row 28 -> 36 px buttons at
+      10 px; the last button (5m) ends level with WAKE 9AM.
+    - SCHED / SLEEP / WAKE row stretched to the same right edge (SCHED_PAD
+      3 -> 1).
+    - Letter-spacing: 2 px on BRIGHTNESS / ROTATE, 1 px on both sleep-timer
+      rows (signWidthTracked / signTextTracked in signfont). Packed caps at
+      8 px are what made "SLEEP 12AM" unreadable.
+    - Rotate buttons 16 px tall (was 18); divider under the sleep timer removed.
+    - Section titles share the SLEEP TIMER rhythm (2 px above the ink, 4 px to
+      the controls); BRIGHTNESS / ROTATE / PAGE ROTATION get 2 px extra above.
+[x] Page spacing pass (2026-12-17)
+    - NOW condition 2 px down, moon phase label white.
+    - HOURLY temps 3 px down, icons 2 px down; night moon icon scaled 0.8x.
+    - 5-DAY icon up 10 px, condition under the icon at 8 px, wind re-centred,
+      temps 2 px down.
+    - SOLAR Kp value and condition 2 px down.
+    - BOOT title 15 px, credits 12 px, product line 3 px up, status 10 px.
 
 v1.6.0 — The Quiet Sun
 ------------------------------

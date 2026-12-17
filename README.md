@@ -8,10 +8,10 @@ CYD tactical monitoring station — real-time weather, space weather, solar day 
 
 | | | | |
 |---|---|---|---|
-| ![SPLASH](ScreenShots/v1.6.4-r2/BOOT.png) | ![NOW](ScreenShots/v1.6.4-r2/NOW.png) | ![HOURLY](ScreenShots/v1.6.4-r2/HOURLY.png) | ![5-DAY](ScreenShots/v1.6.4-r2/5-DAY.png) |
-| ![SOLAR](ScreenShots/v1.6.4-r2/SOLAR.png) | ![FIRETEAM](ScreenShots/v1.6.4-r2/FIRETEAM.png) | ![AEWS](ScreenShots/v1.6.4-r2/AEWS.png) | ![FIRES](ScreenShots/v1.6.4-r2/FIRES.png) |
-| ![USGS](ScreenShots/v1.6.4-r2/USGS.png) | ![OUTAGES](ScreenShots/v1.6.4-r2/OUTAGES.png) | ![VOLCANOES](ScreenShots/v1.6.4-r2/VOLCANOES.png) | ![NEWS](ScreenShots/v1.6.4-r2/NEWS.png) |
-| ![ALMANAC](ScreenShots/v1.6.4-r2/ALMANAC.png) | ![MAP](ScreenShots/v1.6.4-r2/MAP.png) | ![WX MAP](ScreenShots/v1.6.4-r2/WXMAP.png) | ![SETTINGS](ScreenShots/v1.6.4-r2/SETTINGS.png) |
+| ![SPLASH](ScreenShots/v1.6.5/BOOT.png) | ![NOW](ScreenShots/v1.6.5/NOW.png) | ![HOURLY](ScreenShots/v1.6.5/HOURLY.png) | ![5-DAY](ScreenShots/v1.6.5/5-DAY.png) |
+| ![SOLAR](ScreenShots/v1.6.5/SOLAR.png) | ![FIRETEAM](ScreenShots/v1.6.5/FIRETEAM.png) | ![AEWS](ScreenShots/v1.6.5/AEWS.png) | ![FIRES](ScreenShots/v1.6.5/FIRES.png) |
+| ![USGS](ScreenShots/v1.6.5/USGS.png) | ![OUTAGES](ScreenShots/v1.6.5/OUTAGES.png) | ![VOLCANOES](ScreenShots/v1.6.5/VOLCANOES.png) | ![NEWS](ScreenShots/v1.6.5/NEWS.png) |
+| ![ALMANAC](ScreenShots/v1.6.5/ALMANAC.png) | ![MAP](ScreenShots/v1.6.5/MAP.png) | ![WX MAP](ScreenShots/v1.6.5/WXMAP.png) | ![SETTINGS](ScreenShots/v1.6.5/SETTINGS.png) |
 
 <!--
 Screenshots: captures live in ScreenShots/<release>[-rN]/ - a new folder name every time the images change.
