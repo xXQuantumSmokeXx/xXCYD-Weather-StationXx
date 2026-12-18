@@ -101,6 +101,30 @@ Worker — crew news digest (2026-11-17)
       items, verified live after the deploy. No device change, no firmware
       release.
 
+v1.6.6 — Somewhere Else
+------------------------------
+[x] Location by ZIP (2026-12-18)
+    - SETTINGS button (was REFRESH) -> Z I P opens a number keypad (DEL / OK /
+      CANCEL / AUTO). Open-Meteo geocoding (plain HTTP, keyless) fills loc_* and
+      the device reboots so time sync, weather, AQI, NWS alerts and almanac sun
+      times follow the new point. AUTO returns to the /geo IP lookup.
+    - A second tiny forecast request supplies utc_offset_seconds (the geocoding
+      reply has the IANA zone but no offset).
+[x] ALERTS rename — FIRETEAM -> ALERTS (2026-12-18)
+[x] Typography / spacing follow-ups (2026-12-18)
+    - NOW: HI/LO small top-right °F, labels nudged, main temp °F at the side
+      centre with the trend triangle on top, "Wind Chill".
+    - HOURLY: themed degree ring only, temps centred; 5-DAY themed rings;
+      SOLAR Kp column centred, 24H/SYNC 2px lower, sync time white.
+    - NEWS: every article two lines (short headline split at the middle space).
+    - ALMANAC: body 12px, second words capitalised.
+    - SETTINGS: labels E - I N K / P O W E R / Z I P / A U T O, sleep-timer
+      labels centred, dead refresh hook removed.
+    - BOOT: one size down.
+[x] Dead code / docs cleanup (2026-12-18)
+    - Removed screenSettingsRefreshTapped / s_refreshRequested; REFRESH_X/Y ->
+      ZIP_X/Y; capture-only zip-open hook guarded; README settings updated.
+
 v1.6.5 — Personal Space
 ------------------------------
 [x] SETTINGS sleep-timer buttons readable (2026-12-17)
