@@ -6,12 +6,16 @@ CYD tactical monitoring station — real-time weather, space weather, solar day 
 
 ## Screens
 
+<p align="center">
+  <img src="ScreenShots/v1.6.6/BOOT.png" alt="SPLASH" />
+</p>
+
 | | | | |
 |---|---|---|---|
-| ![SPLASH](ScreenShots/v1.6.6/BOOT.png) | ![NOW](ScreenShots/v1.6.6/NOW.png) | ![HOURLY](ScreenShots/v1.6.6/HOURLY.png) | ![5-DAY](ScreenShots/v1.6.6/5-DAY.png) |
-| ![SOLAR](ScreenShots/v1.6.6/SOLAR.png) | ![ALERTS](ScreenShots/v1.6.6/ALERTS.png) | ![AEWS](ScreenShots/v1.6.6/AEWS.png) | ![FIRES](ScreenShots/v1.6.6/FIRES.png) |
-| ![USGS](ScreenShots/v1.6.6/USGS.png) | ![OUTAGES](ScreenShots/v1.6.6/OUTAGES.png) | ![VOLCANOES](ScreenShots/v1.6.6/VOLCANOES.png) | ![NEWS](ScreenShots/v1.6.6/NEWS.png) |
-| ![ALMANAC](ScreenShots/v1.6.6/ALMANAC.png) | ![MAP](ScreenShots/v1.6.6/MAP.png) | ![WX MAP](ScreenShots/v1.6.6/WXMAP.png) | ![SETTINGS](ScreenShots/v1.6.6/SETTINGS.png) |
+| ![NOW](ScreenShots/v1.6.6/NOW.png) | ![HOURLY](ScreenShots/v1.6.6/HOURLY.png) | ![5-DAY](ScreenShots/v1.6.6/5-DAY.png) | ![SOLAR](ScreenShots/v1.6.6/SOLAR.png) |
+| ![ALERTS](ScreenShots/v1.6.6/ALERTS.png) | ![AEWS](ScreenShots/v1.6.6/AEWS.png) | ![FIRES](ScreenShots/v1.6.6/FIRES.png) | ![USGS](ScreenShots/v1.6.6/USGS.png) |
+| ![OUTAGES](ScreenShots/v1.6.6/OUTAGES.png) | ![VOLCANOES](ScreenShots/v1.6.6/VOLCANOES.png) | ![NEWS](ScreenShots/v1.6.6/NEWS.png) | ![ALMANAC](ScreenShots/v1.6.6/ALMANAC.png) |
+| ![MAP](ScreenShots/v1.6.6/MAP.png) | ![WX MAP](ScreenShots/v1.6.6/WXMAP.png) | ![SETTINGS](ScreenShots/v1.6.6/SETTINGS.png) | ![ZIP keypad](ScreenShots/v1.6.6/ZIP.png) |
 
 <!--
 Screenshots: captures live in ScreenShots/<release>[-rN]/ - a new folder name every time the images change.
@@ -148,7 +152,6 @@ serial capture when pyserial is unavailable.
 - **E - I N K** — inverts the display to white-background / black-foreground (double outline when on), toggled from the settings screen
 - **Location (Z I P)** — tap Z I P to enter a 5-digit US ZIP on the number keypad (DEL / OK / CANCEL). OK geocodes with Open-Meteo and saves it to NVS, then reboots so weather, AQI, NWS alerts and the almanac sun times all follow the new point; AUTO returns to the automatic IP location. The top bar shows the new place name
 
-![Location by ZIP keypad](ScreenShots/v1.6.6/ZIP.png)
 - 9 theme accent colors, saved across reboots
 - **Auto Reboot Toggle** — tap A U T O to enable/disable the 5-hour periodic ESP.restart() that prevents heap fragmentation. Theme-color border when ON, dim when OFF. Defaults to ON — toggle OFF for long-running uptime testing.
 - Power Off — one tap on P O W E R puts the device into deep sleep: the panel is blanked and put into driver sleep-in, the backlight pin is held off, and the CPU stops. The touch controller stays powered on its IRQ line, so a **single tap on the panel** brings it back — no need to reach the board's reset or power switch. A PWR OFF wake stays on until you tap PWR OFF again; holding the panel for 2 seconds sends it straight back to sleep
