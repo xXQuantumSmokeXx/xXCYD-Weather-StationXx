@@ -9,7 +9,7 @@ CYD tactical monitoring station — real-time weather, space weather, solar day 
 | | | | |
 |---|---|---|---|
 | ![SPLASH](ScreenShots/v1.6.5/BOOT.png) | ![NOW](ScreenShots/v1.6.5/NOW.png) | ![HOURLY](ScreenShots/v1.6.5/HOURLY.png) | ![5-DAY](ScreenShots/v1.6.5/5-DAY.png) |
-| ![SOLAR](ScreenShots/v1.6.5/SOLAR.png) | ![FIRETEAM](ScreenShots/v1.6.5/FIRETEAM.png) | ![AEWS](ScreenShots/v1.6.5/AEWS.png) | ![FIRES](ScreenShots/v1.6.5/FIRES.png) |
+| ![SOLAR](ScreenShots/v1.6.5/SOLAR.png) | ![ALERTS](ScreenShots/v1.6.5/FIRETEAM.png) | ![AEWS](ScreenShots/v1.6.5/AEWS.png) | ![FIRES](ScreenShots/v1.6.5/FIRES.png) |
 | ![USGS](ScreenShots/v1.6.5/USGS.png) | ![OUTAGES](ScreenShots/v1.6.5/OUTAGES.png) | ![VOLCANOES](ScreenShots/v1.6.5/VOLCANOES.png) | ![NEWS](ScreenShots/v1.6.5/NEWS.png) |
 | ![ALMANAC](ScreenShots/v1.6.5/ALMANAC.png) | ![MAP](ScreenShots/v1.6.5/MAP.png) | ![WX MAP](ScreenShots/v1.6.5/WXMAP.png) | ![SETTINGS](ScreenShots/v1.6.5/SETTINGS.png) |
 
@@ -47,7 +47,7 @@ serial capture when pyserial is unavailable.
 - Auto-refreshes at the top of each hour; tap title bar for manual refresh
 
 
-**FIRETEAM screen:**
+**ALERTS screen** (formerly FIRETEAM):
 - 12-hour operational risk assessment for fire, storms, and heat
 - LOW / ELEVATED / HIGH / CRITICAL readiness level with explainable conditions
 - Actionable safety guidance for the highest forecast threat
@@ -158,7 +158,7 @@ serial capture when pyserial is unavailable.
 - **Double-tap to pause rotation** — while auto-rotate is enabled, double-tap the content area (between the top and bottom bars) on any rotation page, NOW through WX MAP, to pause the rotation; double-tap again to resume. SETTINGS is excluded because its page checkboxes have their own double-tap, and on MAP and WX MAP the top bar and layer bar keep their own taps. The toggle waits out the triple-tap window, so a third quick tap still reboots rather than toggling rotation
 - **Triple-tap reboot** — three taps in quick succession (each within 600 ms of the last) anywhere between the top and bottom bars restarts the firmware and shows "Rebooting...". Works on the data screens, NOW through NEWS; ALMANAC, MAP, WX MAP and SETTINGS use body taps for their own controls, so they are excluded. A screen change, a swipe or a tap in either bar breaks the sequence
 - FIRES and USGS headline text uses the active theme color
-- 15 screens total: NOW, HOURLY, 5-DAY, SOLAR, FIRETEAM, AEWS, FIRES, USGS, OUTAGES, VOLCANOES, NEWS, ALMANAC, MAP, WX MAP, SETTINGS
+- 15 screens total: NOW, HOURLY, 5-DAY, SOLAR, ALERTS, AEWS, FIRES, USGS, OUTAGES, VOLCANOES, NEWS, ALMANAC, MAP, WX MAP, SETTINGS
 
 ### Setup
 

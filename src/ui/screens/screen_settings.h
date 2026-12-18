@@ -16,3 +16,4 @@ bool     screenSettingsGetScheduleEnabled();  // daily sleep/wake schedule activ
 int      screenSettingsGetSleepHour();        // 0-23, hour to turn backlight off
 int      screenSettingsGetWakeHour();         // 0-23, hour to turn backlight on
 bool     screenSettingsGetAutoReboot();         // 5-hour periodic restart toggle
+void     screenSettingsZipOpen(const char *prefill);  // capture-build hook

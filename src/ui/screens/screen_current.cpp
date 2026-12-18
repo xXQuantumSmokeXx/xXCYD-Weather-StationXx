@@ -50,7 +50,7 @@ static void getFeelsLike(float tempF, int humidity, float windMph,
         *label = "heat index";
         *value = calcHeatIndex(tempF, humidity);
     } else if (tempF < 50.0f && windMph >= 3.0f) {
-        *label = "wind chill";
+        *label = "Wind Chill";
         *value = calcWindChill(tempF, windMph);
     } else {
         *label = "feels like";
@@ -159,19 +159,22 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
     const int condY  = ICY + ICR + 5;
     const int hiValY = condY + 16 + 4;   // 4px gap after condition text
     const int loValY = hiValY + 59;
-    const int tempLblDy = 20;
+    const int tempLblDy = 1;   // HI/LO labels top-aligned, nudged down 2px
 
     char numBuf[8];
 
-    // HI value: seven-segment digits at the height of the old AA numerals.
+    // HI value: seven-segment digits centred under the icon, with a small
+    // themed °F at the top right (not the big mid-height unit).
     char hiBuf[8];
     snprintf(hiBuf, sizeof(hiBuf), "%d", (int)roundf(g_current.today_max));
     int hiW = sevenSegWidth(46, hiBuf);
     int hiX = (LEFT_W - hiW) / 2;
     sevenSegDraw(tft, hiBuf, hiX, hiValY + 1, 46, COL_WHITE, COL_BG);
+    tft.drawCircle(hiX + hiW + 4, hiValY + 1 + 8, 2, g_themeColor);
+    signText(tft, "F", hiX + hiW + 8, hiValY + 1 + 1, SIGN_MD, g_themeColor, COL_BG);
     snprintf(numBuf, sizeof(numBuf), "%d", (int)roundf(g_current.today_max));
     int hlw = signWidth(tft, "HI", SIGN_SM);
-    int hiLblX = hiX - hlw - 4;
+    int hiLblX = hiX - hlw - 7;
     if (hiLblX < 0) hiLblX = 0;
     signText(tft, "HI", hiLblX, hiValY + tempLblDy, SIGN_SM, g_themeColor, COL_BG);
 
@@ -181,9 +184,11 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
     int loW = sevenSegWidth(46, loBuf);
     int loX = (LEFT_W - loW) / 2;
     sevenSegDraw(tft, loBuf, loX, loValY + 1, 46, COL_WHITE, COL_BG);
+    tft.drawCircle(loX + loW + 4, loValY + 1 + 8, 2, g_themeColor);
+    signText(tft, "F", loX + loW + 8, loValY + 1 + 1, SIGN_MD, g_themeColor, COL_BG);
     snprintf(numBuf, sizeof(numBuf), "%d", (int)roundf(g_current.today_min));
     int llw = signWidth(tft, "LO", SIGN_SM);
-    int loLblX = loX - llw - 4;
+    int loLblX = loX - llw - 7;
     if (loLblX < 0) loLblX = 0;
     signText(tft, "LO", loLblX, loValY + tempLblDy, SIGN_SM, g_themeColor, COL_BG);
 
@@ -199,18 +204,18 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
     // "°F" floating at the top of the numeral read as a stray superscript. The
     // 26 px font has no degree glyph (0xB0 prints blank), so the ring is drawn.
     int ux = tx + tw + 2;
-    tft.drawCircle(ux + 2, CONTENT_Y + 39, 2, g_themeColor);
-    tft.setTextFont(FONT_LG);
-    tft.setTextColor(g_themeColor, COL_BG);
-    tft.setCursor(ux + 6, CONTENT_Y + 34);
-    tft.print("F");
+    const int unitY = CONTENT_Y + 13 + 47 / 2;   // vertical centre of the digits
+    int funitW = signWidth(tft, "F", SIGN_MD);
+    // Small themed °F at the side centre (where the trend arrow used to be).
+    tft.drawCircle(ux + 2, unitY, 2, g_themeColor);
+    signText(tft, "F", ux + 6, unitY - 7, SIGN_MD, g_themeColor, COL_BG);
 
-    // Temperature trend arrow — compare current hour vs next hour
+    // Temperature trend arrow — compare current hour vs next hour. Now at the
+    // top right, in the °F's old spot.
     float trend = g_hourly[0].temp - g_hourly[1].temp;
     if (fabsf(trend) >= 1.0f && g_current.valid) {
-        int degW = 6 + tft.textWidth("F");
-        int ax = ux + degW + 6;
-        int ay = CONTENT_Y + 16 + 7;
+        int ax = ux + 6 + funitW / 2;
+        int ay = CONTENT_Y + 13 + 5;
         if (trend < 0) {
             // Warming up ▲
             tft.fillTriangle(ax, ay - 4, ax - 4, ay + 3, ax + 4, ay + 3, COL_RED);

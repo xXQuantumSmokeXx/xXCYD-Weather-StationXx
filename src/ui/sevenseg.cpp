@@ -99,12 +99,12 @@ int sevenSegDraw(TFT_eSPI &tft, const char *s, int x, int y, int h,
 }
 
 int sevenSegDegree(TFT_eSPI &tft, const char *s, int cx, int y, int h,
-                   uint16_t fg, uint16_t bg) {
+                   uint16_t fg, uint16_t ring, uint16_t bg) {
     const int UW = 7;
     int tw = sevenSegWidth(h, s);
     int x0 = cx - (tw + UW) / 2;
     sevenSegDraw(tft, s, x0, y, h, fg, bg);
-    tft.drawCircle(x0 + tw + 4, y + 5, 2, fg);
+    tft.drawCircle(x0 + tw + 4, y + 5, 2, ring);
     return tw + UW;
 }
 

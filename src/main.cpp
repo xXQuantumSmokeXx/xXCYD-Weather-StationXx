@@ -726,7 +726,7 @@ static void ensureLocation() {
     }
 }
 
-// Screens: 0=Now, 1=Hourly, 2=5-Day, 3=Solar, 4=Fireteam, 5=AEWS, 6=Fires, 7=USGS, 8=Outages, 9=Volcanoes, 10=News, 11=Planner, 12=Map, 13=WX Map, 14=Settings
+// Screens: 0=Now, 1=Hourly, 2=5-Day, 3=Solar, 4=Alerts, 5=AEWS, 6=Fires, 7=USGS, 8=Outages, 9=Volcanoes, 10=News, 11=Planner, 12=Map, 13=WX Map, 14=Settings
 static void gotoScreen(int n) {
     // Wrap around: 14→0 forward, 0→14 backward
     s_screen         = (n % 15 + 15) % 15;
@@ -1484,7 +1484,7 @@ void loop() {
     // full redraws (up to an hour on a page nobody navigates away from).
     if (!s_backlightOff && millis() - s_lastMinute > 60000) {
         char timeStr[10]; timeGetShort(timeStr);
-        static const char* labels[] = {"NOW","HOURLY","5-DAY","SOLAR","FIRETEAM","AEWS","FIRES","USGS","OUTAGES","VOLCANOES","NEWS","ALMANAC","MAP","WX MAP","SETTINGS"};
+        static const char* labels[] = {"NOW","HOURLY","5-DAY","SOLAR","ALERTS","AEWS","FIRES","USGS","OUTAGES","VOLCANOES","NEWS","ALMANAC","MAP","WX MAP","SETTINGS"};
         drawTopbarTime(tft, timeStr, labels[s_screen]);
         s_lastMinute = millis();
     }
@@ -1861,6 +1861,21 @@ void loop() {
             } else {
                 Serial.println("OOM:no sprite");
             }
+        }
+        if (cmd == 'Z' || cmd == 'z') {
+            // Keypad screenshots: 'Z' empty, 'z' with 96015 typed in.
+            screenSettingsZipOpen(cmd == 'z' ? "96015" : "");
+            s_screen = 14;
+            s_needsRedraw = true;
+        }
+        if (cmd == 'q') {
+            // ZIP geocoding self-test (no save).
+            float lat = 0, lon = 0;
+            char city[32] = {}, region[32] = {}, tz[48] = {};
+            int off = 0;
+            bool ok = locationZipLookup("96015", &lat, &lon, city, sizeof(city),
+                                        region, sizeof(region), tz, sizeof(tz), &off);
+            Serial.printf("ZIPTEST:%d %.4f,%.4f %s,%s %s %d\n", ok, lat, lon, city, region, tz, off);
         }
 #endif
         if (cmd == 'S' || cmd == 's') {

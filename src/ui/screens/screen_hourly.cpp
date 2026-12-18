@@ -69,7 +69,13 @@ void screenHourlyDraw(TFT_eSPI &tft, bool wifiOk) {
 
         // ── Temperature ───────────────────────────────────────────────────
         snprintf(buf, sizeof(buf), "%d", (int)roundf(g_hourly[i].temp));
-        sevenSegDegree(tft, buf, cx, y + OFF_TEMP + 3, 22, COL_WHITE, COL_BG);
+        {
+            // Themed degree ring only (no F), digits + ring centred on the cell.
+            int tw = sevenSegWidth(22, buf);
+            int x0 = cx - (tw + 7) / 2;
+            sevenSegDraw(tft, buf, x0, y + OFF_TEMP + 3, 22, COL_WHITE, COL_BG);
+            tft.drawCircle(x0 + tw + 4, y + OFF_TEMP + 3 + 5, 2, g_themeColor);
+        }
 
         // ── Wind ──────────────────────────────────────────────────────────
         snprintf(buf, sizeof(buf), "%dmph", (int)roundf(g_hourly[i].wind_speed));

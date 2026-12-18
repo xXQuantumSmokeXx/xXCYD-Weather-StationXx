@@ -65,11 +65,11 @@ void screenForecastDraw(TFT_eSPI &tft, bool wifiOk) {
 
         // ── High temp ─────────────────────────────────────────────────────
         snprintf(buf, sizeof(buf), "%d", (int)roundf(g_daily[i].temp_max));
-        sevenSegDegree(tft, buf, cx, CONTENT_Y + OFF_HI - 3, 26, COL_WHITE, bg);
+        sevenSegDegree(tft, buf, cx, CONTENT_Y + OFF_HI - 3, 26, COL_WHITE, g_themeColor, bg);
 
         // ── Low temp ──────────────────────────────────────────────────────
         snprintf(buf, sizeof(buf), "%d", (int)roundf(g_daily[i].temp_min));
-        sevenSegDegree(tft, buf, cx, CONTENT_Y + OFF_LO, 26, COL_WHITE, bg);
+        sevenSegDegree(tft, buf, cx, CONTENT_Y + OFF_LO, 26, COL_WHITE, g_themeColor, bg);
 
         // ── Wind ──────────────────────────────────────────────────────────
         snprintf(buf, sizeof(buf), "%dmph", (int)roundf(g_daily[i].wind_speed));

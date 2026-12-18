@@ -14,9 +14,9 @@
 #define ROW_H 19
 
 static const char *rowLabels[9] = {
-    "Astro dawn", "Naut dawn", "Civil dawn",
-    "Sunrise",    "Solar noon","Sunset",
-    "Civil dusk", "Naut dusk", "Astro dusk",
+"Astro Dawn", "Naut Dawn", "Civil Dawn",
+"Sunrise",    "Solar Noon","Sunset",
+"Civil Dusk", "Naut Dusk", "Astro Dusk",
 };
 
 static const char *rowNotes[9] = {
@@ -78,13 +78,13 @@ static void minsToHMA(char *out, size_t len, int mins) {
 
 static void drawRow(TFT_eSPI &tft, int y, const char *timeStr,
                     const char *label, const char *note, uint16_t color) {
-    // 10 px: at 15 px "12:00a" alone is 59 px and runs past the 52 px time
-    // column into the label, and the notes would overlap the labels.
-    signText(tft, timeStr, 6, y + 1, SIGN_SM, color, COL_BG);
-    signText(tft, label, 58, y + 1, SIGN_SM, color, COL_BG);
+    // 12 px, matching the daylight title: time ends by x=53, labels start at 58
+    // and the right-aligned notes still clear the labels.
+    signText(tft, timeStr, 6, y + 1, SIGN_BAR, color, COL_BG);
+    signText(tft, label, 58, y + 1, SIGN_BAR, color, COL_BG);
     if (note && note[0]) {
-        int nw = signWidth(tft, note, SIGN_SM);
-        signText(tft, note, SCREEN_W - 10 - nw, y + 1, SIGN_SM, color, COL_BG);
+        int nw = signWidth(tft, note, SIGN_BAR);
+        signText(tft, note, SCREEN_W - 10 - nw, y + 1, SIGN_BAR, color, COL_BG);
     }
 }
 

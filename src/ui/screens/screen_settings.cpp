@@ -149,6 +149,140 @@ static const char *s_briLabels[BRI_LEVELS] = {"AUTO","DIM","LOW","MED","HIGH","M
 static bool s_refreshRequested = false;
 static bool s_pwrOffRequested = false;
 
+// ── Location (ZIP) entry, opened from the old REFRESH button ──────────────
+// A typed ZIP overrides where the data comes from; the value is stored in the
+// same loc_* NVS keys the automatic /geo lookup uses, and the device reboots
+// so time sync and every fetch start on the new coordinates.
+static bool s_zipMode = false;
+static char s_zip[6]  = {};
+static int  s_zipLen  = 0;
+static char s_zipMsg[24] = {};
+
+#define ZIP_BOX_W   28
+#define ZIP_BOX_H   20
+#define ZIP_BOX_GAP 4
+#define ZIP_KEY_W   84
+#define ZIP_KEY_H   26
+#define ZIP_KEY_GAP 4
+#define ZIP_KEY_X0  ((SCREEN_W - (3 * ZIP_KEY_W + 2 * ZIP_KEY_GAP)) / 2)
+#define ZIP_KEY_Y0  (CONTENT_Y + 67)
+
+static const char *s_zipKeys[4][3] = {
+    {"1","2","3"}, {"4","5","6"}, {"7","8","9"}, {"DEL","0","OK"},
+};
+
+static void zipKey(TFT_eSPI &tft, int x, int y, int w, int h,
+                   const char *label, int size) {
+    tft.fillRect(x, y, w, h, COL_INPUTBG);
+    tft.drawRect(x, y, w, h, COL_THEME_DIM);
+    int ih = (size == SIGN_SM) ? 7 : 11;
+    signCenter(tft, label, x + w / 2, y + (h - ih) / 2 - 2, size, g_themeColor, COL_INPUTBG);
+}
+
+static void drawZipKeypad(TFT_eSPI &tft) {
+    signCenter(tft, "SET LOCATION", SCREEN_W / 2, CONTENT_Y + 4,
+               SIGN_SM, g_themeColor, COL_BG);
+
+    // CANCEL / AUTO
+    zipKey(tft, 6, CONTENT_Y + 2, 70, 18, "CANCEL", SIGN_SM);
+    zipKey(tft, SCREEN_W - 76, CONTENT_Y + 2, 70, 18, "AUTO", SIGN_SM);
+
+    // Five ZIP digit boxes
+    int total = 5 * ZIP_BOX_W + 4 * ZIP_BOX_GAP;
+    int bx0 = (SCREEN_W - total) / 2;
+    int by = CONTENT_Y + 24;
+    for (int i = 0; i < 5; i++) {
+        int x = bx0 + i * (ZIP_BOX_W + ZIP_BOX_GAP);
+        tft.drawRect(x, by, ZIP_BOX_W, ZIP_BOX_H,
+                     (i == s_zipLen) ? g_themeColor : COL_THEME_DIM);
+        if (i < s_zipLen) {
+            char one[2] = { s_zip[i], '\0' };
+            signCenter(tft, one, x + ZIP_BOX_W / 2, by + 2, SIGN_MD, COL_WHITE, COL_BG);
+        }
+    }
+
+    if (s_zipMsg[0]) {
+        signCenter(tft, s_zipMsg, SCREEN_W / 2, CONTENT_Y + 49, SIGN_SM, COL_AMBER, COL_BG);
+    }
+
+    for (int r = 0; r < 4; r++) {
+        for (int c = 0; c < 3; c++) {
+            int x = ZIP_KEY_X0 + c * (ZIP_KEY_W + ZIP_KEY_GAP);
+            int y = ZIP_KEY_Y0 + r * (ZIP_KEY_H + ZIP_KEY_GAP);
+            const char *k = s_zipKeys[r][c];
+            zipKey(tft, x, y, ZIP_KEY_W, ZIP_KEY_H, k,
+                   strlen(k) == 1 ? SIGN_MD : SIGN_SM);
+        }
+    }
+}
+
+static bool zipTap(TFT_eSPI &tft, int16_t tx, int16_t ty) {
+    // Top buttons
+    if (ty >= CONTENT_Y + 2 && ty < CONTENT_Y + 20) {
+        if (tx >= 6 && tx < 76) {
+            s_zipMode = false;
+            s_zipMsg[0] = '\0';
+            return true;
+        }
+        if (tx >= SCREEN_W - 76 && tx < SCREEN_W - 6) {
+            if (WiFi.status() != WL_CONNECTED) {
+                snprintf(s_zipMsg, sizeof(s_zipMsg), "No WiFi");
+                return true;
+            }
+            if (locationSetAuto()) {
+                signCenter(tft, "Location set", SCREEN_W / 2, CONTENT_Y + 49,
+                           SIGN_SM, g_themeColor, COL_BG);
+                delay(900);
+                ESP.restart();
+            }
+            snprintf(s_zipMsg, sizeof(s_zipMsg), "Lookup failed");
+            return true;
+        }
+    }
+
+    // Keypad
+    for (int r = 0; r < 4; r++) {
+        for (int c = 0; c < 3; c++) {
+            int x = ZIP_KEY_X0 + c * (ZIP_KEY_W + ZIP_KEY_GAP);
+            int y = ZIP_KEY_Y0 + r * (ZIP_KEY_H + ZIP_KEY_GAP);
+            if (tx < x || tx >= x + ZIP_KEY_W || ty < y || ty >= y + ZIP_KEY_H) continue;
+            const char *k = s_zipKeys[r][c];
+            if (!strcmp(k, "DEL")) {
+                if (s_zipLen > 0) s_zip[--s_zipLen] = '\0';
+            } else if (!strcmp(k, "OK")) {
+                if (s_zipLen == 5) {
+                    if (WiFi.status() != WL_CONNECTED) {
+                        snprintf(s_zipMsg, sizeof(s_zipMsg), "No WiFi");
+                    } else if (locationSetZip(s_zip)) {
+                        signCenter(tft, "Location set", SCREEN_W / 2, CONTENT_Y + 49,
+                                   SIGN_SM, g_themeColor, COL_BG);
+                        delay(900);
+                        ESP.restart();
+                    } else {
+                        snprintf(s_zipMsg, sizeof(s_zipMsg), "ZIP not found");
+                    }
+                }
+            } else if (s_zipLen < 5) {
+                s_zip[s_zipLen++] = k[0];
+                s_zip[s_zipLen] = '\0';
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+void screenSettingsZipOpen(const char *prefill) {
+    s_zipMode = true;
+    s_zipLen = 0;
+    s_zip[0] = '\0';
+    s_zipMsg[0] = '\0';
+    if (prefill) {
+        for (int i = 0; prefill[i] && i < 5; i++) s_zip[s_zipLen++] = prefill[i];
+        s_zip[s_zipLen] = '\0';
+    }
+}
+
 // ── Auto-reboot toggle ──────────────────────────────────────────────────────
 static bool s_autoReboot = true;   // default ON
 
@@ -174,7 +308,7 @@ static void autoRotLoad() {
 }
 
 // ── Page rotation mask ────────────────────────────────────────────────────────
-// v5 layout (14 pages): NOW=0,HOURLY=1,5DAY=2,SOLAR=3,FIRETEAM=4,AEWS=5,
+// v5 layout (14 pages): NOW=0,HOURLY=1,5DAY=2,SOLAR=3,ALERTS=4,AEWS=5,
 //   FIRES=6,USGS=7,OUTAGES=8,VOLCANOES=9,NEWS=10,PLANNER=11,MAP=12,WXMAP=13
 // Migration: v4 keeps its bits and gets WX MAP (bit 13) turned on by default;
 // older layouts go through the same v2→v4 path as before.
@@ -324,6 +458,8 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
     drawBottombar(tft, dateStr, 14, 15);
     tft.fillRect(0, CONTENT_Y, SCREEN_W, CONTENT_H, COL_BG);
 
+    if (s_zipMode) { drawZipKeypad(tft); return; }
+
     slpCacheLoad();
 
     // ── Section 1: Sleep Timer ──────────────────────────────────────────────────
@@ -344,7 +480,7 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
         // The row now runs right up to the LIGHT OFF column, so the labels go
         // up a size from the 8 px face.
         int tw = signWidthTracked(tft, s_slpLabels[i], SIGN_SM, 1);
-        signTextTracked(tft, s_slpLabels[i], bx + (bw - tw) / 2, by + 2,
+        signTextTracked(tft, s_slpLabels[i], bx + (bw - tw) / 2, by + 1,
                         SIGN_SM, 1,
                         i == s_slpTimer ? g_themeColor : COL_THEME_DIM, COL_INPUTBG);
     }
@@ -446,8 +582,7 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
             tft.drawRect(EINK_X, EINK_Y, BTN_SQ_W, BTN_SQ_H, g_themeColor);
             tft.setTextColor(g_themeColor, COL_INPUTBG);
         }
-        char einkLabel[12];
-        snprintf(einkLabel, sizeof(einkLabel), "LIGHT %s", invertGet() ? "ON" : "OFF");
+        const char *einkLabel = "E - I N K";   // no ON/OFF suffix
         int elw = tinyWidth(tft, einkLabel);
         tinyText(tft, einkLabel, EINK_X + (BTN_SQ_W - elw) / 2, EINK_Y + (BTN_SQ_H - 8) / 2 + 2,
                   invertGet() ? COL_BG : g_themeColor, COL_INPUTBG);
@@ -457,18 +592,18 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
     {
         tft.fillRect(PWR_X, PWR_Y, BTN_SQ_W, BTN_SQ_H, COL_INPUTBG);
         tft.drawRect(PWR_X, PWR_Y, BTN_SQ_W, BTN_SQ_H, COL_RED);
-        const char *pwrLabel = "PWR OFF";
+        const char *pwrLabel = "P O W E R";
         int plw = tinyWidth(tft, pwrLabel);
         tinyText(tft, pwrLabel, PWR_X + (BTN_SQ_W - plw) / 2, PWR_Y + (BTN_SQ_H - 8) / 2 + 2,
                   COL_RED, COL_INPUTBG);
     }
 
-    // Bottom-left: Refresh Weather
+    // Bottom-left: Location (ZIP) entry
     {
         tft.fillRect(REFRESH_X, REFRESH_Y, BTN_SQ_W, BTN_SQ_H, COL_INPUTBG);
         tft.drawRect(REFRESH_X, REFRESH_Y, BTN_SQ_W, BTN_SQ_H, g_themeColor);
-        int rlw = tinyWidth(tft, "REFRESH");
-        tinyText(tft, "REFRESH", REFRESH_X + (BTN_SQ_W - rlw) / 2,
+        int rlw = tinyWidth(tft, "Z I P");
+        tinyText(tft, "Z I P", REFRESH_X + (BTN_SQ_W - rlw) / 2,
                  REFRESH_Y + (BTN_SQ_H - 8) / 2 + 2, g_themeColor, COL_INPUTBG);
     }
 
@@ -479,7 +614,7 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
         uint16_t rstText   = s_autoReboot ? g_themeColor : COL_THEME_DIM;
         tft.fillRect(LOC_X, LOC_Y, BTN_SQ_W, BTN_SQ_H, COL_INPUTBG);
         tft.drawRect(LOC_X, LOC_Y, BTN_SQ_W, BTN_SQ_H, rstBorder);
-        const char *rstLabel = "AUTO RST";
+        const char *rstLabel = "A U T O";
         int rlw2 = tinyWidth(tft, rstLabel);
         tinyText(tft, rstLabel, LOC_X + (BTN_SQ_W - rlw2) / 2, LOC_Y + (BTN_SQ_H - 8) / 2 + 2,
                   rstText, COL_INPUTBG);
@@ -575,6 +710,7 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
 
 // ── Tap handling ──────────────────────────────────────────────────────────────
 bool screenSettingsTap(TFT_eSPI &tft, int16_t tx, int16_t ty) {
+    if (s_zipMode) return zipTap(tft, tx, ty);
     // E-Ink toggle (top-left)
     if (tx >= EINK_X && tx < EINK_X + BTN_SQ_W &&
         ty >= EINK_Y && ty < EINK_Y + BTN_SQ_H) {
@@ -596,10 +732,15 @@ bool screenSettingsTap(TFT_eSPI &tft, int16_t tx, int16_t ty) {
         return true;
     }
 
-    // Refresh Weather (bottom-left)
+    // Location entry (bottom-left; used to be Refresh Weather). The top-bar
+    // tap already forces a refresh and a triple-tap reboots, so this button
+    // opens the ZIP keypad instead.
     if (tx >= REFRESH_X && tx < REFRESH_X + BTN_SQ_W &&
         ty >= REFRESH_Y && ty < REFRESH_Y + BTN_SQ_H) {
-        s_refreshRequested = true;
+        s_zipMode = true;
+        s_zipLen = 0;
+        s_zip[0] = '\0';
+        s_zipMsg[0] = '\0';
         return true;
     }
 

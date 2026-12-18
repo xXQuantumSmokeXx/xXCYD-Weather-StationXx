@@ -15,7 +15,7 @@ int  sevenSegDraw(TFT_eSPI &tft, const char *s, int x, int y, int h,
                   uint16_t fg, uint16_t bg);
 // Centred digits + the degree ring, the same 7 px unit gap drawMidNumUnit used.
 int  sevenSegDegree(TFT_eSPI &tft, const char *s, int cx, int y, int h,
-                    uint16_t fg, uint16_t bg);
+                    uint16_t fg, uint16_t ring, uint16_t bg);
 // Ink bounds relative to the string origin. A "1" only lights the right-hand
 // segments, so centring the glyph box leaves it visibly off-centre.
 int  sevenSegInkX0(int h, const char *s);

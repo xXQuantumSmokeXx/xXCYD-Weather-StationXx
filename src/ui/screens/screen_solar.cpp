@@ -173,10 +173,14 @@ static void drawSolarContent(TFT_eSPI &tft) {
     uint16_t kc = kpColor(s_solar.kp);
     char buf[32];
 
-    signText(tft, "Kp INDEX", 8, CONTENT_Y + 4, SIGN_SM, g_themeColor, COL_BG);
+    // The Kp column is x 0..112: centre the title, value and condition in it.
+    signCenter(tft, "Kp INDEX", 56, CONTENT_Y + 4, SIGN_SM, g_themeColor, COL_BG);
 
     snprintf(buf, sizeof(buf), "%.1f", s_solar.kp);
-    sevenSegDraw(tft, buf, 8, CONTENT_Y + 21, 47, kc, COL_BG);
+    {
+        int kw = sevenSegWidth(47, buf);
+        sevenSegDraw(tft, buf, (112 - kw) / 2, CONTENT_Y + 21, 47, kc, COL_BG);
+    }
 
     // The condition can be long ("G2 MODERATE" is 133 px at 15 px) and would
     // cross the divider at x=112; step down a size until it fits the column.
@@ -185,7 +189,7 @@ static void drawSolarContent(TFT_eSPI &tft) {
         int sz = SIGN_MD;
         if (signWidth(tft, cond, sz) > 100) sz = SIGN_BAR;
         if (signWidth(tft, cond, sz) > 100) sz = SIGN_SM;
-        signText(tft, cond, 8, CONTENT_Y + 77, sz, kc, COL_BG);
+        signCenter(tft, cond, 56, CONTENT_Y + 77, sz, kc, COL_BG);
     }
 
     tft.drawFastVLine(112, CONTENT_Y + 4, 88, g_themeColor);
@@ -252,15 +256,19 @@ static void drawSolarContent(TFT_eSPI &tft) {
 
     int chartY = CONTENT_Y + 104;
     tft.drawFastHLine(0, chartY - 2, SCREEN_W, g_themeColor);
-    signText(tft, "24H Kp HISTORY", 8, chartY - 1, SIGN_SM, g_themeColor, COL_BG);
+    signText(tft, "24H Kp HISTORY", 8, chartY + 1, SIGN_SM, g_themeColor, COL_BG);
 
     // Last successful fetch, right-aligned on the same row â€” the only free
     // strip on this page (the bars start at chartY + 17).  Same colour as the
     // label: COL_DIM was too faint to spot on the panel.
     char stamp[24];
     snprintf(stamp, sizeof(stamp), "SYNC %s", s_solar.sync);
-    signText(tft, stamp, SCREEN_W - 8 - signWidth(tft, stamp, SIGN_SM), chartY - 1,
-             SIGN_SM, g_themeColor, COL_BG);
+    {
+        int sx = SCREEN_W - 8 - signWidth(tft, stamp, SIGN_SM);
+        int lw = signWidth(tft, "SYNC ", SIGN_SM);
+        signText(tft, "SYNC ", sx, chartY + 1, SIGN_SM, g_themeColor, COL_BG);
+        signText(tft, s_solar.sync, sx + lw, chartY + 1, SIGN_SM, COL_WHITE, COL_BG);
+    }
 
     const int barW = 30;
     const int gap = 8;

@@ -146,8 +146,8 @@ void card(TFT_eSPI&t,int x,const char*label,Risk r){uint16_t c=color(r);t.fillRo
     signText(t,name(r),x+7,sz==SIGN_MD?128:129,sz,c,COL_BG);}
 }
 void screenFireteamDraw(TFT_eSPI &tft, bool wifiOk) {
-    char ts[10];timeGetShort(ts);drawTopbar(tft,g_location.valid?g_location.city:"","FIRETEAM",ts,wifiOk);char dateStr[28];timeGetDateLong(dateStr,sizeof(dateStr));drawBottombar(tft,dateStr,4, 15);tft.fillRect(0,CONTENT_Y,SCREEN_W,CONTENT_H,COL_BG);
-    if(!g_current.valid){signCenter(tft,wifiOk?"Awaiting weather data":"Fireteam offline",SCREEN_W/2,102,SIGN_MD,g_themeColor,COL_BG);return;}
+    char ts[10];timeGetShort(ts);drawTopbar(tft,g_location.valid?g_location.city:"","ALERTS",ts,wifiOk);char dateStr[28];timeGetDateLong(dateStr,sizeof(dateStr));drawBottombar(tft,dateStr,4, 15);tft.fillRect(0,CONTENT_Y,SCREEN_W,CONTENT_H,COL_BG);
+    if(!g_current.valid){signCenter(tft,wifiOk?"Awaiting weather data":"Alerts offline",SCREEN_W/2,102,SIGN_MD,g_themeColor,COL_BG);return;}
     Assessment a=assess();uint16_t c=color(a.overall);signText(tft,"READINESS LEVEL",10,29,SIGN_SM,g_themeColor,COL_BG);signText(tft,name(a.overall),10,44,SIGN_LG,c,COL_BG);
     // Air Quality — right-aligned, same y as readiness
     {int w=signWidth(tft,"AIR QUALITY",SIGN_SM);signText(tft,"AIR QUALITY",SCREEN_W-w-10,29,SIGN_SM,g_themeColor,COL_BG);uint16_t aq=aqiColor(g_current.aqi);char aqs[8];snprintf(aqs,sizeof(aqs),g_current.aqi>=0?"%d":"--",g_current.aqi);int aw=signWidth(tft,aqs,SIGN_LG);signText(tft,aqs,SCREEN_W-aw-10,44,SIGN_LG,aq,COL_BG);}

@@ -162,7 +162,37 @@ bool newsFetch(bool wifiOk, const char *city) {
 
 // ── Split title at word boundary for two-line display ─────────────────
 static void splitTitle(TFT_eSPI &tft, const char *title, int maxPx, String &line1, String &line2) {
-    if (tft.textWidth(title) <= maxPx) { line1 = title; line2 = ""; return; }
+    int fullW = tft.textWidth(title);
+    if (fullW <= maxPx) {
+        // Keep the two-line rhythm: a headline that fits on one line is split
+        // at the space nearest its middle instead of being a short row.
+        int len = strlen(title);
+        int best = -1, bestDist = 1 << 20;
+        String probe;
+        probe.reserve(80);
+        for (int i = 0; i < len; i++) {
+            char one[2] = { title[i], '\0' };
+            probe += one;
+            if (title[i] == ' ' && i > 0 && i < len - 1) {
+                int d = abs(tft.textWidth(probe) - fullW / 2);
+                if (d < bestDist) { bestDist = d; best = i; }
+            }
+        }
+        if (best > 0) {
+            String t1 = String(title).substring(0, best);
+            String t2 = String(title).substring(best + 1);
+            t1.trim();
+            t2.trim();
+            if (t2.length() && tft.textWidth(t2) <= maxPx) {
+                line1 = t1;
+                line2 = t2;
+                return;
+            }
+        }
+        line1 = title;
+        line2 = "";
+        return;
+    }
 
     int len = strlen(title);
     int lastSpace = -1, brk = len;
@@ -207,17 +237,16 @@ static void drawNewsList(TFT_eSPI &tft) {
     signBegin(tft, SIGN_SM);
     tft.setTextColor(g_themeColor, COL_BG);
 
-    // Same 14 px line pitch as the FIRES list: two-line items are 28 px tall,
-    // one-liners 14 px, and the leftover height stays at the bottom instead of
-    // being spread between articles.
+    // Same 14 px line pitch as the FIRES list, every item 28 px tall. A title
+    // with no space to split is centred on its own line.
     for (int i = s_scrollOff; i < s_count; i++) {
         String l1, l2;
         splitTitle(tft, s_items[i].title, NEWS_LINE_W, l1, l2);
-        int rowH = l2.length() ? NEWS_ROW_H : NEWS_ROW_H / 2;
+        int rowH = NEWS_ROW_H;
         if (y + rowH > bottom) break;
         int l2w = tft.textWidth(l2);
         if (l2w > NEWS_LINE_W) l2 = fitText(tft, l2.c_str(), NEWS_LINE_W);
-        tft.setCursor(NEWS_MARGIN, y + 2);
+        tft.setCursor(NEWS_MARGIN, l2.length() ? y + 2 : y + 8);
         tft.print(l1);
         if (l2.length()) {
             tft.setCursor(NEWS_MARGIN, y + 16);
