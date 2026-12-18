@@ -200,9 +200,8 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
     int tx = DX;
     if (tx + tw > 240) tx = 240 - tw;
     sevenSegDraw(tft, buf, tx, CONTENT_Y + 13, 47, COL_WHITE, COL_BG);
-    // Unit in the 26 px face, baseline-aligned with the 48 px digits: a 16 px
-    // "°F" floating at the top of the numeral read as a stray superscript. The
-    // 26 px font has no degree glyph (0xB0 prints blank), so the ring is drawn.
+    // Small themed °F at the side centre, same 15 px F as HI/LO; the trend
+    // arrow takes the top-right spot where the °F used to sit.
     int ux = tx + tw + 2;
     const int unitY = CONTENT_Y + 13 + 47 / 2;   // vertical centre of the digits
     int funitW = signWidth(tft, "F", SIGN_MD);

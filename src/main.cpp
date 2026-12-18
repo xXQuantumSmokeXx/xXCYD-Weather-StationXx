@@ -1663,11 +1663,6 @@ void loop() {
         } else if (s_screen == 14) {
             bool changed = screenSettingsTap(tft, tx, ty);
             if (changed) s_needsRedraw = true;
-            if (screenSettingsRefreshTapped()) {
-                showSplash("Refreshing...");
-                s_refreshAllWeather = true;
-                s_refreshQueue |= REFRESH_ALL_DATA;
-            }
         }
     }
 
@@ -1763,7 +1758,9 @@ void loop() {
 
     // Serial commands: '0'-'9' = screens 0-9, 'A' = Settings (13),
     // 'B' = News (10), 'C' = Almanac (11), 'D' = Map (12),
-    // 'R' = ready, 'S' = capture, 'X' + line = display alias for the topbar city
+    // 'R' = ready, 'S' = capture, 'X' + line = display alias for the topbar city.
+    // Capture builds only: 'L' = splash art, 'Z'/'z' = ZIP keypad (empty / 96015),
+    // 'q' = ZIP geocode self-test.
     if (Serial.available()) {
         int cmd = Serial.read();
 #ifdef BENCH_PWR_SERIAL

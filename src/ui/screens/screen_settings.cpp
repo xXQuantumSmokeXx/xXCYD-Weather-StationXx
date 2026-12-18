@@ -53,8 +53,8 @@ static int s_schedX3 = 0, s_wakeW  = 0;
 #define EINK_Y       SLP_LABEL_Y               // 27
 #define PWR_X        BTN_X2
 #define PWR_Y        SLP_LABEL_Y               // 27
-#define REFRESH_X    BTN_X1
-#define REFRESH_Y    (EINK_Y + BTN_SQ_H + 2)   // 47
+#define ZIP_X        BTN_X1
+#define ZIP_Y        (EINK_Y + BTN_SQ_H + 2)   // 47
 #define LOC_X        BTN_X2
 #define LOC_Y        (EINK_Y + BTN_SQ_H + 2)   // 47
 
@@ -146,10 +146,9 @@ static void schedSave() {
 }
 
 static const char *s_briLabels[BRI_LEVELS] = {"AUTO","DIM","LOW","MED","HIGH","MAX"};
-static bool s_refreshRequested = false;
 static bool s_pwrOffRequested = false;
 
-// ── Location (ZIP) entry, opened from the old REFRESH button ──────────────
+// ── Location (ZIP) entry, opened from the Z I P button ────────────────────
 // A typed ZIP overrides where the data comes from; the value is stored in the
 // same loc_* NVS keys the automatic /geo lookup uses, and the device reboots
 // so time sync and every fetch start on the new coordinates.
@@ -272,6 +271,7 @@ static bool zipTap(TFT_eSPI &tft, int16_t tx, int16_t ty) {
     return false;
 }
 
+#if CAPTURE_SPRITE
 void screenSettingsZipOpen(const char *prefill) {
     s_zipMode = true;
     s_zipLen = 0;
@@ -282,6 +282,7 @@ void screenSettingsZipOpen(const char *prefill) {
         s_zip[s_zipLen] = '\0';
     }
 }
+#endif
 
 // ── Auto-reboot toggle ──────────────────────────────────────────────────────
 static bool s_autoReboot = true;   // default ON
@@ -477,7 +478,7 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
             tft.drawRect(bx, by, bw, SLP_BTN_H, COL_THEME_DIM);
             tft.setTextColor(COL_THEME_DIM, COL_INPUTBG);
         }
-        // The row now runs right up to the LIGHT OFF column, so the labels go
+        // The row now runs right up to the E - I N K column, so the labels go
         // up a size from the 8 px face.
         int tw = signWidthTracked(tft, s_slpLabels[i], SIGN_SM, 1);
         signTextTracked(tft, s_slpLabels[i], bx + (bw - tw) / 2, by + 1,
@@ -506,7 +507,7 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
         int wakeW  = wakeTw + SCHED_PAD * 2;
 
         // Stretch the three across the full left column so they end level with
-        // the sleep-timer row, 4 px short of the LIGHT OFF buttons.
+        // the sleep-timer row, 4 px short of the E - I N K / P O W E R buttons.
         int avail = (BTN_X1 - 4) - SEC2_X;
         int base  = schedW + sleepW + wakeW + SCHED_GAP * 2;
         if (base < avail) {
@@ -600,11 +601,11 @@ void screenSettingsDraw(TFT_eSPI &tft, bool wifiOk) {
 
     // Bottom-left: Location (ZIP) entry
     {
-        tft.fillRect(REFRESH_X, REFRESH_Y, BTN_SQ_W, BTN_SQ_H, COL_INPUTBG);
-        tft.drawRect(REFRESH_X, REFRESH_Y, BTN_SQ_W, BTN_SQ_H, g_themeColor);
+        tft.fillRect(ZIP_X, ZIP_Y, BTN_SQ_W, BTN_SQ_H, COL_INPUTBG);
+        tft.drawRect(ZIP_X, ZIP_Y, BTN_SQ_W, BTN_SQ_H, g_themeColor);
         int rlw = tinyWidth(tft, "Z I P");
-        tinyText(tft, "Z I P", REFRESH_X + (BTN_SQ_W - rlw) / 2,
-                 REFRESH_Y + (BTN_SQ_H - 8) / 2 + 2, g_themeColor, COL_INPUTBG);
+        tinyText(tft, "Z I P", ZIP_X + (BTN_SQ_W - rlw) / 2,
+                 ZIP_Y + (BTN_SQ_H - 8) / 2 + 2, g_themeColor, COL_INPUTBG);
     }
 
     // Bottom-right: Auto Reboot toggle
@@ -732,11 +733,10 @@ bool screenSettingsTap(TFT_eSPI &tft, int16_t tx, int16_t ty) {
         return true;
     }
 
-    // Location entry (bottom-left; used to be Refresh Weather). The top-bar
-    // tap already forces a refresh and a triple-tap reboots, so this button
-    // opens the ZIP keypad instead.
-    if (tx >= REFRESH_X && tx < REFRESH_X + BTN_SQ_W &&
-        ty >= REFRESH_Y && ty < REFRESH_Y + BTN_SQ_H) {
+    // Location entry (bottom-left). The top-bar tap already forces a refresh
+    // and a triple-tap reboots, so this button opens the ZIP keypad.
+    if (tx >= ZIP_X && tx < ZIP_X + BTN_SQ_W &&
+        ty >= ZIP_Y && ty < ZIP_Y + BTN_SQ_H) {
         s_zipMode = true;
         s_zipLen = 0;
         s_zip[0] = '\0';
@@ -863,13 +863,7 @@ bool screenSettingsTap(TFT_eSPI &tft, int16_t tx, int16_t ty) {
     return false;
 }
 
-bool screenSettingsRefreshTapped() {
-    if (s_refreshRequested) {
-        s_refreshRequested = false;
-        return true;
-    }
-    return false;
-}
+
 
 bool screenSettingsPowerOffTapped() {
     if (s_pwrOffRequested) {

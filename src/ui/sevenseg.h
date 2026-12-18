@@ -13,7 +13,7 @@
 int  sevenSegWidth(int h, const char *s);
 int  sevenSegDraw(TFT_eSPI &tft, const char *s, int x, int y, int h,
                   uint16_t fg, uint16_t bg);
-// Centred digits + the degree ring, the same 7 px unit gap drawMidNumUnit used.
+// Centred digits + a 7 px degree ring in its own colour.
 int  sevenSegDegree(TFT_eSPI &tft, const char *s, int cx, int y, int h,
                     uint16_t fg, uint16_t ring, uint16_t bg);
 // Ink bounds relative to the string origin. A "1" only lights the right-hand

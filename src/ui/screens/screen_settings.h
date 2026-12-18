@@ -4,7 +4,6 @@
 
 void     screenSettingsDraw(TFT_eSPI &tft, bool wifiOk);
 bool     screenSettingsTap(TFT_eSPI &tft, int16_t x, int16_t y);
-bool     screenSettingsRefreshTapped();
 bool     screenSettingsPowerOffTapped();
 bool     screenSettingsGetAutoRotate();
 uint32_t screenSettingsGetAutoRotateMs();
@@ -16,4 +15,6 @@ bool     screenSettingsGetScheduleEnabled();  // daily sleep/wake schedule activ
 int      screenSettingsGetSleepHour();        // 0-23, hour to turn backlight off
 int      screenSettingsGetWakeHour();         // 0-23, hour to turn backlight on
 bool     screenSettingsGetAutoReboot();         // 5-hour periodic restart toggle
+#if CAPTURE_SPRITE
 void     screenSettingsZipOpen(const char *prefill);  // capture-build hook
+#endif
