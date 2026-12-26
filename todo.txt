@@ -101,6 +101,31 @@ Worker — crew news digest (2026-11-17)
       items, verified live after the deploy. No device change, no firmware
       release.
 
+v1.6.7 — Power Trip
+------------------------------
+[x] OUTAGES / MAP GRID — switched to MassOutage (2026-12-26)
+    - ODIN froze on 2026-12-08 while still answering 200, so the bars went flat
+      and the page kept saying "Updated". Reverses the 2026-10-23 decision to
+      pass on the key route.
+    - Worker secret MO_API_KEY; key file quantum-meteor-api/massoutage_key.txt
+      (gitignored). Limit 200 points a minute per key: /live/summary 1,
+      /trend/data 2, /live/map 2. Every CYD shares it through the 10 min cache.
+    - v1 now wraps replies in { data }; the old code would have shown zeros.
+    - With a key set ODIN is never a fallback: last good payload for 6 h.
+    - Credit on the page and in the README is a condition of use.
+[x] Lit-tube digits on NOW, HOURLY, 5-DAY, SOLAR Kp, ALERTS AQI, AEWS N/5
+    - Needs a stroke of 3 px or more (28 px digits); smaller stays flat.
+    - Minus signs are drawn; -5 used to read as 5.
+[x] FIRES / MAP show the same fires: the map nudges instead of dropping; new
+    10+ acre fires without containment included; closed fires fill a short page.
+[x] Moon fills to the limb and matches the illumination %; rain, drizzle,
+    showers and snow icons redrawn (scripts/gen_precip_icons.py).
+[x] HOURLY takes the current hour from the forecast reply. A fetch that beat the
+    time sync used 1969-12-31 19:00 and started the page at 7p.
+[ ] 1USB image still never bench-tested (no board here).
+[x] Docs: flashing the merged image at 0x0 erases NVS (0x9000 is 0xFF padding).
+    The v1.6.5 / v1.6.6 notes said it survives; only pio upload keeps it.
+
 v1.6.6 — Somewhere Else
 ------------------------------
 [x] Location by ZIP (2026-12-18)

@@ -241,10 +241,16 @@ bool weatherFetch(float lat, float lon) {
     JsonArrayConst hourlyCode  = doc["hourly"]["weather_code"].as<JsonArrayConst>();
     JsonArrayConst hourlyPrec  = doc["hourly"]["precipitation_probability"].as<JsonArrayConst>();
 
-    // Find first entry >= current time
-    time_t now = time(nullptr);
-    struct tm *lt = localtime(&now);
-    int curHour = lt->tm_hour;
+    // Find first entry >= current time. The reply carries the local time itself;
+    // the device clock may not have synced yet on the first fetch after boot.
+    const char *curTime = cur["time"] | "";
+    int curHour;
+    if (curTime[0]) {
+        curHour = parseHour(curTime);
+    } else {
+        time_t now = time(nullptr);
+        curHour = localtime(&now)->tm_hour;
+    }
 
     int startIdx = 0;
     for (int i = 0; i < (int)hourlyTime.size(); i++) {

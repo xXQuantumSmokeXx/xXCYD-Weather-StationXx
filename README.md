@@ -7,15 +7,15 @@ CYD tactical monitoring station — real-time weather, space weather, solar day 
 ## Screens
 
 <p align="center">
-  <img src="ScreenShots/v1.6.6/BOOT.png" alt="SPLASH" />
+  <img src="ScreenShots/v1.6.7/BOOT.png" alt="SPLASH" />
 </p>
 
 | | | | |
 |---|---|---|---|
-| ![NOW](ScreenShots/v1.6.6/NOW.png) | ![HOURLY](ScreenShots/v1.6.6/HOURLY.png) | ![5-DAY](ScreenShots/v1.6.6/5-DAY.png) | ![SOLAR](ScreenShots/v1.6.6/SOLAR.png) |
-| ![ALERTS](ScreenShots/v1.6.6/ALERTS.png) | ![AEWS](ScreenShots/v1.6.6/AEWS.png) | ![FIRES](ScreenShots/v1.6.6/FIRES.png) | ![USGS](ScreenShots/v1.6.6/USGS.png) |
-| ![OUTAGES](ScreenShots/v1.6.6/OUTAGES.png) | ![VOLCANOES](ScreenShots/v1.6.6/VOLCANOES.png) | ![NEWS](ScreenShots/v1.6.6/NEWS.png) | ![ALMANAC](ScreenShots/v1.6.6/ALMANAC.png) |
-| ![MAP](ScreenShots/v1.6.6/MAP.png) | ![WX MAP](ScreenShots/v1.6.6/WXMAP.png) | ![SETTINGS](ScreenShots/v1.6.6/SETTINGS.png) | ![ZIP keypad](ScreenShots/v1.6.6/ZIP.png) |
+| ![NOW](ScreenShots/v1.6.7/NOW.png) | ![HOURLY](ScreenShots/v1.6.7/HOURLY.png) | ![5-DAY](ScreenShots/v1.6.7/5-DAY.png) | ![SOLAR](ScreenShots/v1.6.7/SOLAR.png) |
+| ![ALERTS](ScreenShots/v1.6.7/ALERTS.png) | ![AEWS](ScreenShots/v1.6.7/AEWS.png) | ![FIRES](ScreenShots/v1.6.7/FIRES.png) | ![USGS](ScreenShots/v1.6.7/USGS.png) |
+| ![OUTAGES](ScreenShots/v1.6.7/OUTAGES.png) | ![VOLCANOES](ScreenShots/v1.6.7/VOLCANOES.png) | ![NEWS](ScreenShots/v1.6.7/NEWS.png) | ![ALMANAC](ScreenShots/v1.6.7/ALMANAC.png) |
+| ![MAP](ScreenShots/v1.6.7/MAP.png) | ![WX MAP](ScreenShots/v1.6.7/WXMAP.png) | ![SETTINGS](ScreenShots/v1.6.7/SETTINGS.png) | ![ZIP keypad](ScreenShots/v1.6.7/ZIP.png) |
 
 <!--
 Screenshots: captures live in ScreenShots/<release>[-rN]/ - a new folder name every time the images change.
@@ -112,8 +112,9 @@ serial capture when pyserial is unavailable.
 - US power outages — national reported total, active incidents, and the top four states by customers out
 - Two 24-hour sparklines: national and the caller's own state (30 bars, max-per-bucket so spikes survive; the current bar is white)
 - Each chart shows current, 24 h peak, and direction (amber ▲ rising, green ▼ falling, theme-colored flat)
-- Source: [MassOutage](https://massoutage.com) — county-level reports from ~900 utility feeds with a true 24 h history, credited on the page. The Worker needs a free API key (`MO_API_KEY` secret). Without one it falls back to the keyless DOE/ORNL ODIN feed, which stopped updating on 2026-12-08. No feed covers every utility, so the headline is labeled **REPORTED OUT** rather than a national total
-- Data via Quantum-Meteor API (`/grid`), 10-minute cache. Keyless history is sampled into Workers KV every 10 minutes (plus a cron trigger) and rolls over 24 h, so the charts fill in over the first day
+- Source: [MassOutage](https://massoutage.com) — county-level reports from ~900 utility feeds with a true 24 h history, credited on the page. No feed covers every utility, so the headline is labeled **REPORTED OUT** rather than a national total
+- Data via Quantum-Meteor API (`/grid`), 10-minute cache. If the source goes down, the last good data is shown for up to 6 hours
+- Nothing to set up on the device. Running your own Worker? It needs a free MassOutage API key (`npx wrangler secret put MO_API_KEY`); without one it uses the DOE/ORNL ODIN feed, which stopped updating on 2026-12-08
 - Tap title bar to force refresh; no scrolling
 
 **VOLCANOES screen:**
@@ -185,6 +186,8 @@ Flash the correct firmware for your board from the latest release, then provisio
 4. Insert the SD card and boot the CYD.
 5. After the first successful boot, credentials are saved to NVS and the SD card can be removed.
 6. Delete `wifi.txt` from the SD card.
+
+**Updating?** The merged image overwrites the saved settings (WiFi, ZIP, theme, calibration). Put `wifi.txt` back on the SD card before you flash, then go through calibration again.
 
 ### Build
 
