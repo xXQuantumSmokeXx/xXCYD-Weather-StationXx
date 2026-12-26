@@ -13,6 +13,10 @@
 int  sevenSegWidth(int h, const char *s);
 int  sevenSegDraw(TFT_eSPI &tft, const char *s, int x, int y, int h,
                   uint16_t fg, uint16_t bg);
+// Same digits as lit tubes: `core` down the middle of each segment softening to
+// `edge` at its outline (see colTubeEdge in theme.h).
+int  sevenSegDrawTube(TFT_eSPI &tft, const char *s, int x, int y, int h,
+                      uint16_t core, uint16_t edge);
 // Centred digits + a 7 px degree ring in its own colour.
 int  sevenSegDegree(TFT_eSPI &tft, const char *s, int cx, int y, int h,
                     uint16_t fg, uint16_t ring, uint16_t bg);

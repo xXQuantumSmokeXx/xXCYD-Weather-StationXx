@@ -178,8 +178,14 @@ static void drawSolarContent(TFT_eSPI &tft) {
 
     snprintf(buf, sizeof(buf), "%.1f", s_solar.kp);
     {
-        int kw = sevenSegWidth(47, buf);
-        sevenSegDraw(tft, buf, (112 - kw) / 2, CONTENT_Y + 21, 47, kc, COL_BG);
+        // Centre the lit segments, not the digit boxes: a leading "1" only
+        // lights its right-hand strokes, which pushed "1.0" 10 px off.
+        int kx = 56 - (sevenSegInkX0(47, buf) + sevenSegInkX1(47, buf)) / 2;
+        // Centred between the ink of the title (ends y=35) and the condition
+        // (starts y=107 at 15 px).
+        // White when calm; amber / red still flag an elevated or storm reading.
+        uint16_t dc = s_solar.kp >= 3 ? kc : COL_WHITE;
+        sevenSegDrawTube(tft, buf, kx, 48, 47, dc, colTubeEdge(dc));
     }
 
     // The condition can be long ("G2 MODERATE" is 133 px at 15 px) and would
@@ -189,7 +195,10 @@ static void drawSolarContent(TFT_eSPI &tft) {
         int sz = SIGN_MD;
         if (signWidth(tft, cond, sz) > 100) sz = SIGN_BAR;
         if (signWidth(tft, cond, sz) > 100) sz = SIGN_SM;
-        signCenter(tft, cond, 56, CONTENT_Y + 77, sz, kc, COL_BG);
+        // Baseline pinned to y=118 at every size: 7 px clear of the chart rule
+        // at 125, the same gap the title has under the top bar.
+        int asc = sz == SIGN_MD ? 13 : sz == SIGN_BAR ? 11 : 9;
+        signCenter(tft, cond, 56, 118 - asc, sz, kc, COL_BG);
     }
 
     tft.drawFastVLine(112, CONTENT_Y + 4, 88, g_themeColor);
@@ -256,7 +265,10 @@ static void drawSolarContent(TFT_eSPI &tft) {
 
     int chartY = CONTENT_Y + 104;
     tft.drawFastHLine(0, chartY - 2, SCREEN_W, g_themeColor);
-    signText(tft, "24H Kp HISTORY", 8, chartY + 1, SIGN_SM, g_themeColor, COL_BG);
+    {
+        int hx = 8 + signText(tft, "24H ", 8, chartY + 1, SIGN_SM, COL_WHITE, COL_BG);
+        signText(tft, "Kp HISTORY", hx, chartY + 1, SIGN_SM, g_themeColor, COL_BG);
+    }
 
     // Last successful fetch, right-aligned on the same row â€” the only free
     // strip on this page (the bars start at chartY + 17).  Same colour as the
@@ -297,7 +309,7 @@ static void drawSolarContent(TFT_eSPI &tft) {
         // the baseline: reads as a lit column rather than a flat block.
         if (h > 2) {
             tft.fillRectVGradient(x + 1, baseY - h, barW - 2, h,
-                                  c, (uint16_t)((c >> 2) & 0x39E7u));
+                                  c, colFade(c));
         } else {
             tft.fillRect(x + 1, baseY - h, barW - 2, h, c);
         }

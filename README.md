@@ -70,10 +70,12 @@ serial capture when pyserial is unavailable.
 
 **FIRES screen:**
 - Dual-query WFIGS active wildfire events — fire name, state, acreage, cause, and containment %
-- Primary query: active uncontained fires (newest 40). Secondary query: all fires ≥10k acres regardless of containment status (largest 30)
+- Primary query: active uncontained fires (newest 40), including new fires of 10+ acres with no containment figure yet. Secondary query: all fires ≥10k acres regardless of containment status (largest 30)
 - Merged & deduplicated by IRWIN ID — catches large contained fires the active-only query would miss
 - 40 entries, scrollable via swipe up/down (12 per page, 3.3 pages)
-- Sorted newest-first; tap title bar to force a refresh
+- Sorted newest-first; the open fires are exactly the ones the MAP page plots
+- When fewer than 12 are open, the rest of the page is filled (below a hairline) with the most recent 100+ acre fires that are no longer open
+- Tap title bar to force a refresh
 - Prescribed burns automatically filtered out; auto-refreshes hourly
 
 **USGS screen:**
@@ -88,7 +90,7 @@ serial capture when pyserial is unavailable.
 - Fire markers in bright orange; earthquake rings in neon green, sized by magnitude; outages as amber bolts (a ring marks counties over 10,000 customers); storm warnings as red hazard triangles, sized and filled by severity — filled for a tornado warning, outlined with a core pixel for a severe thunderstorm, the smaller outline for a flash flood
 - One horizontal layer bar under the map, four evenly spaced touch cells in FIRE / QUAKE / GRID / STORM order, each with its icon and count: tap a cell to show/hide that layer. All four are on by default and the choice survives reboots
 - A white crosshair marks the device's location
-- Near-overlapping markers are decluttered so the map stays readable at 320 × 240; storm warnings are laid down first, so they win the space
+- Near-overlapping markers are decluttered so the map stays readable at 320 × 240 (fires and outages are nudged aside rather than dropped); storm warnings are laid down first, so they win the space
 - Tap the title bar to force every layer to refresh
 - The quake layer uses a dedicated CONUS query; the USGS screen keeps its global M3.5+ feed untouched
 - GRID shows only counties at or above the Worker's threshold (default 1,000 customers out, `?min=` overrides it) — a quiet day is meant to look quiet, not to be padded with five-customer dots

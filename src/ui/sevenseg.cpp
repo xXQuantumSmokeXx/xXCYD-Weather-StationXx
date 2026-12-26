@@ -40,36 +40,40 @@ static int segT(int h) { int t = (h * 11) / 100; return t < 1 ? 1 : t; }
 static int segW(int h) { return (h * 58) / 100; }
 static int segGap(int h) { int g = h / 16; return g < 2 ? 2 : g; }
 
-static void drawDigit(TFT_eSPI &tft, char ch, int x, int y, int h, uint16_t col) {
+// `in` shrinks every segment by that many pixels on all sides (0 = full size).
+static void drawDigit(TFT_eSPI &tft, char ch, int x, int y, int h, uint16_t col,
+                      int in = 0) {
     const int t = segT(h);
     const int w = segW(h);
     if (ch == ' ') return;
 
     if (ch == ':') {
         int s = t;
-        tft.fillRect(x, y + h * 30 / 100, s, s, col);
-        tft.fillRect(x, y + h * 62 / 100, s, s, col);
+        tft.fillRect(x + in, y + h * 30 / 100 + in, s - 2 * in, s - 2 * in, col);
+        tft.fillRect(x + in, y + h * 62 / 100 + in, s - 2 * in, s - 2 * in, col);
         return;
     }
     if (ch == '.') {
         int s = t;
-        tft.fillRect(x, y + h - s, s, s, col);
+        tft.fillRect(x + in, y + h - s + in, s - 2 * in, s - 2 * in, col);
         return;
     }
-    if (ch < '0' || ch > '9') return;
+    if (ch != '-' && (ch < '0' || ch > '9')) return;
 
-    const uint8_t m = SEG[ch - '0'];
+    // A minus is the middle bar alone; without it -5 read as 5.
+    const uint8_t m = ch == '-' ? (uint8_t)SG : SEG[ch - '0'];
     const int ymid = y + h / 2;
-    const int bx0 = x + t / 2;
-    const int bx1 = x + w - t / 2;
+    const int bx0 = x + t / 2 + in;
+    const int bx1 = x + w - t / 2 - in;
+    const int ti = t - 2 * in;
 
-    if (m & SA) hseg(tft, bx0, bx1, y, t, col);
-    if (m & SG) hseg(tft, bx0, bx1, y + (h - t) / 2, t, col);
-    if (m & SD) hseg(tft, bx0, bx1, y + h - t, t, col);
-    if (m & SF) vseg(tft, x, y + t / 2, ymid - t / 2 - 1, t, col);
-    if (m & SB) vseg(tft, x + w - t, y + t / 2, ymid - t / 2 - 1, t, col);
-    if (m & SE) vseg(tft, x, ymid + t / 2 + 1, y + h - t / 2, t, col);
-    if (m & SC) vseg(tft, x + w - t, ymid + t / 2 + 1, y + h - t / 2, t, col);
+    if (m & SA) hseg(tft, bx0, bx1, y + in, ti, col);
+    if (m & SG) hseg(tft, bx0, bx1, y + (h - t) / 2 + in, ti, col);
+    if (m & SD) hseg(tft, bx0, bx1, y + h - t + in, ti, col);
+    if (m & SF) vseg(tft, x + in, y + t / 2 + in, ymid - t / 2 - 1 - in, ti, col);
+    if (m & SB) vseg(tft, x + w - t + in, y + t / 2 + in, ymid - t / 2 - 1 - in, ti, col);
+    if (m & SE) vseg(tft, x + in, ymid + t / 2 + 1 + in, y + h - t / 2 - in, ti, col);
+    if (m & SC) vseg(tft, x + w - t + in, ymid + t / 2 + 1 + in, y + h - t / 2 - in, ti, col);
 }
 
 int sevenSegWidth(int h, const char *s) {
@@ -92,6 +96,34 @@ int sevenSegDraw(TFT_eSPI &tft, const char *s, int x, int y, int h,
     const int gap = segGap(h);
     for (const char *p = s; *p; ++p) {
         drawDigit(tft, *p, cx, y, h, fg);
+        if (*p == ' ' || *p == '.' || *p == ':') cx += t + gap;
+        else                                    cx += segW(h) + gap;
+    }
+    return cx - x - gap;
+}
+
+// ── Lit-tube variant ─────────────────────────────────────────────────────
+// The digits drawn again and again, one pixel further in each time, from `edge`
+// on the outline up to `core` along the middle of every segment. A whole layer
+// is laid down before the next, so the corners join instead of cutting in.
+int sevenSegDrawTube(TFT_eSPI &tft, const char *s, int x, int y, int h,
+                     uint16_t core, uint16_t edge) {
+    const int t = segT(h);
+    const int gap = segGap(h);
+    const int last = (t - 1) / 2;
+    // A 3-4 px stroke is mostly outline: keep it brighter so small digits do
+    // not go dim. (Below 3 px there is no outline at all, just the core.)
+    if (last < 2) edge = tft.alphaBlend(128, core, edge);
+    int cx = x;
+    for (const char *p = s; *p; ++p) {
+        for (int in = 0; in <= last; in++) {
+            // Eased, so the fade sits in the outermost pixel and the stroke keeps
+            // its weight: a linear ramp made the digits look thin and dim.
+            int k = last - in;
+            uint16_t c = k == 0 ? core
+                       : tft.alphaBlend((uint8_t)(255 - k * k * 255 / (last * last)), core, edge);
+            drawDigit(tft, *p, cx, y, h, c, in);
+        }
         if (*p == ' ' || *p == '.' || *p == ':') cx += t + gap;
         else                                    cx += segW(h) + gap;
     }

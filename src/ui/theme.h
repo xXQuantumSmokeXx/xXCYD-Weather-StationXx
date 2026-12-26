@@ -43,3 +43,13 @@ inline uint16_t colThemeDim() {
     return g_invert ? 0x7BEFu : (uint16_t)((g_themeColor >> 1) & 0x7BEFu);
 }
 #define COL_THEME_DIM colThemeDim()
+
+// ── Lit-column fade ──────────────────────────────────────────────────────
+// Foot colour of the SOLAR Kp bars' vertical gradient: a quarter of the head
+// colour. The big seven-segment readouts fade from the middle of each segment to
+// its outline instead, ending at three eighths: top to bottom, the lower half of
+// a digit was too faint to read on the panel.
+inline uint16_t colFade(uint16_t c) { return (uint16_t)((c >> 2) & 0x39E7u); }
+inline uint16_t colTubeEdge(uint16_t c) {
+    return (uint16_t)(colFade(c) + ((c >> 3) & 0x18E3u));
+}

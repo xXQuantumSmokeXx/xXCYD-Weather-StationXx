@@ -9,6 +9,7 @@
 #include "../../modules/location.h"
 #include "../../modules/time_sync.h"
 #include <cstdio>
+#include <cstring>
 #include <math.h>
 
 extern bool triggerWeatherRefresh();
@@ -71,10 +72,14 @@ void screenHourlyDraw(TFT_eSPI &tft, bool wifiOk) {
         snprintf(buf, sizeof(buf), "%d", (int)roundf(g_hourly[i].temp));
         {
             // Themed degree ring only (no F), digits + ring centred on the cell.
-            int tw = sevenSegWidth(22, buf);
+            // 28 px is the smallest height with a 3 px stroke; three characters
+            // (102, -12) do not fit the cell at that size and drop to 22.
+            int th = strlen(buf) > 2 ? 22 : 28;
+            int ty = y + OFF_TEMP + 1 + (28 - th) / 2;
+            int tw = sevenSegWidth(th, buf);
             int x0 = cx - (tw + 7) / 2;
-            sevenSegDraw(tft, buf, x0, y + OFF_TEMP + 3, 22, COL_WHITE, COL_BG);
-            tft.drawCircle(x0 + tw + 4, y + OFF_TEMP + 3 + 5, 2, g_themeColor);
+            sevenSegDrawTube(tft, buf, x0, ty, th, COL_WHITE, colTubeEdge(COL_WHITE));
+            tft.drawCircle(x0 + tw + 4, ty + 5, 2, g_themeColor);
         }
 
         // ── Wind ──────────────────────────────────────────────────────────
@@ -82,7 +87,7 @@ void screenHourlyDraw(TFT_eSPI &tft, bool wifiOk) {
         {
             // No glyph: with it "20mph" pushed the h across the 53 px cell.
             int ww = signWidth(tft, buf, SIGN_SM);
-            signText(tft, buf, cx - ww / 2, y + OFF_WIND + 3, SIGN_SM, g_themeColor, COL_BG);
+            signText(tft, buf, cx - ww / 2, y + OFF_WIND + 4, SIGN_SM, g_themeColor, COL_BG);
         }
 
         if (col < COLS - 1)

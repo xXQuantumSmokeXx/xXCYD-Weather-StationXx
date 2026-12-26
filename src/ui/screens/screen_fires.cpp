@@ -43,7 +43,8 @@ struct FireItem {
 };
 
 static FireItem s_fires[FIRE_MAX];
-static int s_fireCount = 0;
+static int s_fireCount = 0;   // rows in the list: open fires, then past ones
+static int s_openCount = 0;   // leading rows that are open - what MAP plots
 static bool s_fetchedOnce = false;
 static unsigned long s_fetchedMs = 0;
 static unsigned long s_lastAttempt = 0;   // retry backoff
@@ -126,7 +127,10 @@ static void formatFireTitle(const RawFire &r, FireItem &fi) {
         off += snprintf(titleBuf + off, sizeof(titleBuf) - off, " [%s]", r.state);
     if (acBuf[0] && off < (int)sizeof(titleBuf) - (int)strlen(acBuf) - 3)
         off += snprintf(titleBuf + off, sizeof(titleBuf) - off, " (%s)", acBuf);
-    if (cs[0] && off < (int)sizeof(titleBuf) - 34)
+    if (r.pctCont < 0) {
+        if (cs[0] && off < (int)sizeof(titleBuf) - 20)
+            snprintf(titleBuf + off, sizeof(titleBuf) - off, " %s", cs);
+    } else if (cs[0] && off < (int)sizeof(titleBuf) - 34)
         off += snprintf(titleBuf + off, sizeof(titleBuf) - off,
                         " %s %.0f%% contained", cs, r.pctCont);
     else if (off < (int)sizeof(titleBuf) - 18)
@@ -172,15 +176,20 @@ bool firesFetch(bool wifiOk) {
     if (arr.isNull()) return false;
     Serial.printf("[FIRE] payload %u bytes, %u items\n", (unsigned)ss.length(), (unsigned)arr.size());
 
+    // "older" tops the page up with the most recent fires that are no longer
+    // open. Appended after the open ones and never plotted on MAP.
     int count = 0;
-    for (JsonObject it : arr) {
-        if (count >= FIRE_MAX) break;
+    JsonArray older = doc["older"].as<JsonArray>();
+    const int nOpen = min((int)arr.size(), FIRE_MAX);
+    const int nAll  = min(nOpen + (int)older.size(), FIRE_MAX);
+    while (count < nAll) {
+        JsonObject it = count < nOpen ? arr[count] : older[count - nOpen];
         RawFire r = {};
         copyFit(it["n"] | "Unknown Fire", r.name, sizeof(r.name));
         copyFit(it["s"] | "", r.state, sizeof(r.state));
         r.acres   = it["ac"] | 0.0;
         copyFit(it["c"] | "", r.cause, sizeof(r.cause));
-        r.pctCont = it["pc"] | 0.0;
+        r.pctCont = it["pc"] | -1.0;            // not reported yet
         r.discMs  = it["t"]  | 0LL;
         r.hasGeo  = !it["la"].isNull() && !it["lo"].isNull();
         if (r.hasGeo) {
@@ -201,6 +210,7 @@ bool firesFetch(bool wifiOk) {
     }
 
     s_fireCount = count;
+    s_openCount = nOpen;
     s_fetchedOnce = true;
     // An empty result is still an attempt: stamp it so stale() backs off for
     // the cache window instead of re-fetching on every redraw (Phase 0).
@@ -213,7 +223,7 @@ bool firesFetch(bool wifiOk) {
 static void drawFireList(TFT_eSPI &tft) {
     const int HEADER_H = 22;
     char hdr[32];
-    snprintf(hdr, sizeof(hdr), "OPEN WILDFIRES: %d", s_fireCount);
+    snprintf(hdr, sizeof(hdr), "OPEN WILDFIRES: %d", s_openCount);
     signText(tft, hdr, 8, CONTENT_Y + 5, SIGN_SM, COL_WHITE, COL_BG);
     signText(tft, s_sync, SCREEN_W - 6 - signWidth(tft, s_sync, SIGN_SM), CONTENT_Y + 5,
              SIGN_SM, COL_WHITE, COL_BG);
@@ -226,6 +236,9 @@ static void drawFireList(TFT_eSPI &tft) {
     for (int i = s_scrollOff; i < s_fireCount; i++) {
         if (curY + FIRE_ROW_H > bottomY) break;
         int y = curY;
+        // Hairline between the open fires and the past ones.
+        if (i == s_openCount && i > s_scrollOff)
+            tft.drawFastHLine(4, y, SCREEN_W - 8, COL_THEME_DIM);
         signBegin(tft, SIGN_SM);
         int dateW = tft.textWidth(s_fires[i].when);
         int dateX = SCREEN_W - dateW - 4;
@@ -288,7 +301,7 @@ void screenFiresSwipe(int dir) {
 // ── MAP page accessors ───────────────────────────────────────────────────────
 int firesGetMapPoints(FireMapPoint *out, int max) {
     int n = 0;
-    for (int i = 0; i < s_fireCount && n < max; i++) {
+    for (int i = 0; i < s_openCount && n < max; i++) {
         if (s_fires[i].lat100 == 0 && s_fires[i].lon100 == 0) continue;
         out[n].lat100 = s_fires[i].lat100;
         out[n].lon100 = s_fires[i].lon100;

@@ -2,6 +2,7 @@
 #include "../theme.h"
 #include "../widgets.h"
 #include "../signfont.h"
+#include "../sevenseg.h"
 #include "../../modules/weather.h"
 #include "../../modules/location.h"
 #include "../../modules/time_sync.h"
@@ -115,11 +116,11 @@ void formatHour(int hour, char *out, size_t size) {
 }
 
 void formatUpdated(char *out, size_t size) {
-    if (!g_weatherUpdatedEpoch) { snprintf(out, size, "UPDATED --"); return; }
+    if (!g_weatherUpdatedEpoch) { snprintf(out, size, "--"); return; }
     time_t stamp = (time_t)g_weatherUpdatedEpoch;
     struct tm *lt = localtime(&stamp);
     int h = lt->tm_hour;
-    snprintf(out, size, "UPDATED %d:%02d%s", h % 12 ? h % 12 : 12, lt->tm_min, h < 12 ? "A" : "P");
+    snprintf(out, size, "%d:%02d%s", h % 12 ? h % 12 : 12, lt->tm_min, h < 12 ? "A" : "P");
 }
 const char *guidance(const Assessment &a) {
     // Prioritize immediate life-safety hazards when levels are tied.
@@ -150,14 +151,15 @@ void screenFireteamDraw(TFT_eSPI &tft, bool wifiOk) {
     if(!g_current.valid){signCenter(tft,wifiOk?"Awaiting weather data":"Alerts offline",SCREEN_W/2,102,SIGN_MD,g_themeColor,COL_BG);return;}
     Assessment a=assess();uint16_t c=color(a.overall);signText(tft,"READINESS LEVEL",10,29,SIGN_SM,g_themeColor,COL_BG);signText(tft,name(a.overall),10,44,SIGN_LG,c,COL_BG);
     // Air Quality — right-aligned, same y as readiness
-    {int w=signWidth(tft,"AIR QUALITY",SIGN_SM);signText(tft,"AIR QUALITY",SCREEN_W-w-10,29,SIGN_SM,g_themeColor,COL_BG);uint16_t aq=aqiColor(g_current.aqi);char aqs[8];snprintf(aqs,sizeof(aqs),g_current.aqi>=0?"%d":"--",g_current.aqi);int aw=signWidth(tft,aqs,SIGN_LG);signText(tft,aqs,SCREEN_W-aw-10,44,SIGN_LG,aq,COL_BG);}
+    {int w=signWidth(tft,"AIR QUALITY",SIGN_SM);signText(tft,"AIR QUALITY",SCREEN_W-w-10,29,SIGN_SM,g_themeColor,COL_BG);uint16_t aq=aqiColor(g_current.aqi);char aqs[8];snprintf(aqs,sizeof(aqs),g_current.aqi>=0?"%d":"--",g_current.aqi);int aw=sevenSegWidth(30,aqs);sevenSegDrawTube(tft,aqs,SCREEN_W-aw-10,42,30,aq,colTubeEdge(aq));}
     tft.drawFastHLine(10,78,300,g_themeColor);signText(tft,a.reason,10,84,SIGN_SM,COL_WHITE,COL_BG);
     card(tft,8,"FIRE",a.fire);card(tft,112,"STORM",a.storm);card(tft,216,"HEAT",a.heat);
     char updated[24], start[10], end[10];
     formatUpdated(updated, sizeof(updated));
     formatHour(a.startHour, start, sizeof(start));
     formatHour(a.endHour, end, sizeof(end));
-    signText(tft, updated, 10, 164, SIGN_SM, g_themeColor, COL_BG);
+    int ux = 10 + signText(tft, "UPDATED ", 10, 164, SIGN_SM, g_themeColor, COL_BG);
+    signText(tft, updated, ux, 164, SIGN_SM, COL_WHITE, COL_BG);
     if (a.official) signText(tft, "NWS ACTIVE", 226, 164, SIGN_SM, COL_RED, COL_BG);
     else if (g_alertsChecked) signText(tft, "NWS OK", 226, 164, SIGN_SM, g_themeColor, COL_BG);
     else signText(tft, "NWS ?", 226, 164, SIGN_SM, COL_AMBER, COL_BG);

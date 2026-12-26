@@ -178,7 +178,7 @@ void screenEwsDraw(TFT_eSPI &tft, bool wifiOk) {
     int sw = signWidth(tft, slash5, SIGN_LG);
     int total = (inkR - inkL) + 6 + sw;
     int lx = cx - total / 2 - inkL;
-    sevenSegDraw(tft, lvl, lx, y + 1, 47, lc, COL_BG);
+    sevenSegDrawTube(tft, lvl, lx, y + 1, 47, lc, colTubeEdge(lc));
     signText(tft, slash5, lx + inkR + 6, y + 16, SIGN_LG, lc, COL_BG);
 
     // ── Alert status word ─────────────────────────────────────────────────

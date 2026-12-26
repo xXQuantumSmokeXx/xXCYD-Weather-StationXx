@@ -593,9 +593,11 @@ void screenMapDraw(TFT_eSPI &tft, bool wifiOk) {
     }
     if (s_showFires) {
         for (int i = 0; i < nFire; i++) {
-            if (!canPlace(fMarks[i].x, fMarks[i].y, 7)) continue;
-            drawFlame(tft, fMarks[i].x, fMarks[i].y, MAP_COL_FIRE);
-            place(fMarks[i].x, fMarks[i].y);
+            // Nudged, not dropped: the FIRES page lists every one of these, so
+            // a flame hidden behind a neighbour reads as the two disagreeing.
+            int fx = fMarks[i].x, fy = fMarks[i].y;
+            if (!placeWithNudge(fx, fy, 7)) continue;
+            drawFlame(tft, fx, fy, MAP_COL_FIRE);
             drawnFire++;
         }
     }

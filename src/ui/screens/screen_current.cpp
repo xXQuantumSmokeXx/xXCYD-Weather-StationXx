@@ -87,32 +87,36 @@ static inline uint16_t moonBlend(uint16_t fg, uint16_t bg, uint8_t a) {
 }
 
 static void drawMoonPhase(TFT_eSPI &tft, int cx, int cy, int r, float phase) {
-    // 3x3 supersampled disc: both the terminator and the lit limb are blended,
-    // so the phase edge no longer steps one pixel per row.
-    const int r2 = r * r;
-    for (int dy = -r; dy <= r; dy++) {
-        for (int dx = -r; dx <= r; dx++) {
-            int lit = 0, disk = 0;
+    // 3x3 supersampled disc: the lit area runs right out to the limb, and the
+    // dim rim is only drawn on the dark side. Both come from the same pass - a
+    // separate outline circle on top left a ragged black gap inside the rim.
+    const float r2  = (r + 0.5f) * (r + 0.5f);
+    const float ri2 = (r - 0.7f) * (r - 0.7f);
+    // Terminator: the edge of the lit half seen at the phase angle, so the lit
+    // area matches the illumination % printed under the disc.
+    const float term = cosf(phase * 2.0f * 3.14159265f);
+    for (int dy = -r - 1; dy <= r + 1; dy++) {
+        for (int dx = -r - 1; dx <= r + 1; dx++) {
+            int lit = 0, rim = 0;
             for (int sy = 0; sy < 3; sy++) {
                 for (int sx = 0; sx < 3; sx++) {
                     float fx = dx + (sx + 0.5f) / 3.0f - 0.5f;
                     float fy = dy + (sy + 0.5f) / 3.0f - 0.5f;
-                    if (fx * fx + fy * fy > (float)r2) continue;
-                    disk++;
-                    float hw = sqrtf((float)r2 - fy * fy);
-                    bool isLit = (phase <= 0.5f)
-                        ? (fx >= hw * (1.0f - 4.0f * phase))
-                        : (fx <= hw * (3.0f - 4.0f * phase));
-                    if (isLit) lit++;
+                    float d2 = fx * fx + fy * fy;
+                    if (d2 > r2) continue;
+                    float hw = sqrtf(r2 - fy * fy);
+                    bool isLit = (phase <= 0.5f) ? (fx >= hw * term)
+                                                 : (fx <= -hw * term);
+                    if (isLit)          lit++;
+                    else if (d2 >= ri2) rim++;
                 }
             }
-            if (disk == 0) continue;
-            uint16_t c = COL_BG;
-            if (lit > 0) c = moonBlend(g_themeColor, COL_BG, (uint8_t)(lit * 255 / 9));
+            if (lit + rim == 0) continue;
+            uint16_t c = moonBlend(COL_THEME_DIM, COL_BG, (uint8_t)(rim * 255 / 9));
+            if (lit > 0) c = moonBlend(g_themeColor, c, (uint8_t)(lit * 255 / 9));
             tft.drawPixel(cx + dx, cy + dy, c);
         }
     }
-    tft.drawSmoothCircle(cx, cy, r, COL_THEME_DIM, COL_BG);
 }
 
 void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
@@ -152,7 +156,7 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
     // ── LEFT: weather icon + condition ───────────────────────────────────
     drawWmoIcon(tft, g_current.weather_code, ICX, ICY, ICR, g_themeColor);
     const char *cond = wmoDescription(g_current.weather_code);
-    signCenter(tft, cond, LEFT_W / 2, ICY + ICR + 2, SIGN_MD, g_themeColor, COL_BG);
+    signCenter(tft, cond, LEFT_W / 2, ICY + ICR + 4, SIGN_MD, g_themeColor, COL_BG);
 
     // ── LEFT: HI / LO in font 7 (7-seg, same style as main temp) ────────
     // Positions tight-fit for ICR=24: condY ends at ~96, loVal ends at ~215
@@ -169,7 +173,7 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
     snprintf(hiBuf, sizeof(hiBuf), "%d", (int)roundf(g_current.today_max));
     int hiW = sevenSegWidth(46, hiBuf);
     int hiX = (LEFT_W - hiW) / 2;
-    sevenSegDraw(tft, hiBuf, hiX, hiValY + 1, 46, COL_WHITE, COL_BG);
+    sevenSegDrawTube(tft, hiBuf, hiX, hiValY + 1, 46, COL_WHITE, colTubeEdge(COL_WHITE));
     tft.drawCircle(hiX + hiW + 4, hiValY + 1 + 8, 2, g_themeColor);
     signText(tft, "F", hiX + hiW + 8, hiValY + 1 + 1, SIGN_MD, g_themeColor, COL_BG);
     snprintf(numBuf, sizeof(numBuf), "%d", (int)roundf(g_current.today_max));
@@ -183,7 +187,7 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
     snprintf(loBuf, sizeof(loBuf), "%d", (int)roundf(g_current.today_min));
     int loW = sevenSegWidth(46, loBuf);
     int loX = (LEFT_W - loW) / 2;
-    sevenSegDraw(tft, loBuf, loX, loValY + 1, 46, COL_WHITE, COL_BG);
+    sevenSegDrawTube(tft, loBuf, loX, loValY + 1, 46, COL_WHITE, colTubeEdge(COL_WHITE));
     tft.drawCircle(loX + loW + 4, loValY + 1 + 8, 2, g_themeColor);
     signText(tft, "F", loX + loW + 8, loValY + 1 + 1, SIGN_MD, g_themeColor, COL_BG);
     snprintf(numBuf, sizeof(numBuf), "%d", (int)roundf(g_current.today_min));
@@ -199,7 +203,7 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
     int tw = sevenSegWidth(47, buf);
     int tx = DX;
     if (tx + tw > 240) tx = 240 - tw;
-    sevenSegDraw(tft, buf, tx, CONTENT_Y + 13, 47, COL_WHITE, COL_BG);
+    sevenSegDrawTube(tft, buf, tx, CONTENT_Y + 13, 47, COL_WHITE, colTubeEdge(COL_WHITE));
     // Small themed °F at the side centre, same 15 px F as HI/LO; the trend
     // arrow takes the top-right spot where the °F used to sit.
     int ux = tx + tw + 2;

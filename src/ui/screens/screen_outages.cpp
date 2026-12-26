@@ -229,9 +229,10 @@ static void drawChart(TFT_eSPI &tft, const OutSeries &s, const char *label, int 
     snprintf(txt, sizeof(txt), "%s now", nowBuf);
     signText(tft, txt, X0, barBot + 4, SIGN_MD, COL_WHITE, COL_BG);
 
-    snprintf(txt, sizeof(txt), "peak %s", peakBuf);
-    int pw = signWidth(tft, txt, SIGN_MD);
-    signText(tft, txt, X1 - pw, barBot + 4, SIGN_MD, g_themeColor, COL_BG);
+    int px = X1 - signWidth(tft, peakBuf, SIGN_MD);
+    signText(tft, peakBuf, px, barBot + 4, SIGN_MD, COL_WHITE, COL_BG);
+    signText(tft, "peak ", px - signWidth(tft, "peak ", SIGN_MD), barBot + 4,
+             SIGN_MD, g_themeColor, COL_BG);
 }
 
 static void drawOutHeader(TFT_eSPI &tft) {
@@ -271,10 +272,11 @@ static void drawOutTotals(TFT_eSPI &tft, int y) {
     tft.setTextColor(g_themeColor, COL_BG);
     if (s_stateCount > 0) {
         for (int i = 0; i < s_stateCount; i++) {
-            char o[12], cell[24];
+            char o[12], abbr[8];
             fmtShort(s_states[i].out, o, sizeof(o));
-            snprintf(cell, sizeof(cell), "%s %s", s_states[i].abbr, o);
-            x += signText(tft, cell, x, y + 25, SIGN_MD, g_themeColor, COL_BG) + 10;
+            snprintf(abbr, sizeof(abbr), "%s ", s_states[i].abbr);
+            x += signText(tft, abbr, x, y + 25, SIGN_MD, g_themeColor, COL_BG);
+            x += signText(tft, o, x, y + 25, SIGN_MD, COL_WHITE, COL_BG) + 10;
         }
     } else {
         signText(tft, "source: DOE/ORNL", X0, y + 19, SIGN_SM, g_themeColor, COL_BG);

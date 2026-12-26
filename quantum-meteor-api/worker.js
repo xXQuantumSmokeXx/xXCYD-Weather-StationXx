@@ -1570,14 +1570,17 @@ const WFIGS =
   "WFIGS_Incident_Locations_Current/FeatureServer/0/query";
 // returnGeometry is only the fallback: brand-new incidents often have null
 // InitialLatitude/InitialLongitude but do have a point geometry.
+// Every incident on record, closed ones included: the source for "older".
+const WFIGS_ALL = WFIGS.replace("Locations_Current", "Locations");
+const FIRE_PAGE = 12;   // rows on the device's FIRES page
 const WFIGS_FIELDS =
   "&outFields=IncidentName,FireDiscoveryDateTime,IncidentSize,FireCause," +
   "PercentContained,POOState,IrwinID,InitialLatitude,InitialLongitude" +
   "&returnGeometry=true&outSR=4326&f=json";
 
-async function wfigsRows(where, orderBy, count) {
+async function wfigsRows(where, orderBy, count, base = WFIGS) {
   const url =
-    `${WFIGS}?where=${encodeURIComponent(where)}${WFIGS_FIELDS}` +
+    `${base}?where=${encodeURIComponent(where)}${WFIGS_FIELDS}` +
     `&orderByFields=${orderBy}&resultRecordCount=${count}`;
   const txt = await fetchUpstream(url);
   if (!txt) return [];
@@ -1592,7 +1595,7 @@ async function wfigsRows(where, orderBy, count) {
         s: (a.POOState || "").replace(/^US-/, ""),
         ac: a.IncidentSize || 0,
         c: a.FireCause || "",
-        pc: a.PercentContained || 0,
+        pc: a.PercentContained ?? null,   // null = not reported, not 0 %
         t: a.FireDiscoveryDateTime || 0,
         id: a.IrwinID || "",
         // Geometry first: WFIGS's InitialLatitude/InitialLongitude attributes
@@ -1612,13 +1615,16 @@ async function wfigsRows(where, orderBy, count) {
 
 async function serveFire() {
   const cache = caches.default;
-  const CACHE_KEY = "https://qsmoke-cache/fire-v4";
+  const CACHE_KEY = "https://qsmoke-cache/fire-v6";
   const fresh = await cache.match(CACHE_KEY);
   if (fresh) return fresh;
 
   const [large, active] = await Promise.all([
     wfigsRows("IncidentSize>=10000 AND IncidentTypeCategory<>'RX'", "IncidentSize+DESC", 30),
-    wfigsRows("ActiveFireCandidate=1 AND IncidentTypeCategory<>'RX' AND PercentContained<100",
+    // New fires carry no containment figure yet (null, which "<100" drops).
+    // The 10-acre floor keeps out the stream of sizeless dispatch records.
+    wfigsRows("ActiveFireCandidate=1 AND IncidentTypeCategory<>'RX' AND " +
+              "(PercentContained<100 OR (PercentContained IS NULL AND IncidentSize>=10))",
               "FireDiscoveryDateTime+DESC", 40),
   ]);
 
@@ -1632,7 +1638,20 @@ async function serveFire() {
   merged.sort((a, b) => b.t - a.t);
 
   if (!merged.length) return json(502, { items: [], error: "wfigs unreachable" });
-  const out = json(200, { items: merged.slice(0, 40) });
+  // `items` is what the device lists and plots on its MAP. When that is less
+  // than a page, `older` tops the list up with the latest fires (100+ acres)
+  // that are no longer open. Separate key, so older firmware ignores it.
+  let older = [];
+  if (merged.length < FIRE_PAGE) {
+    const past = await wfigsRows("IncidentTypeCategory='WF' AND IncidentSize>=100 AND " +
+                                 "(PercentContained>=100 OR FireOutDateTime IS NOT NULL)",
+                                 "FireDiscoveryDateTime+DESC", 40, WFIGS_ALL);
+    older = past.filter((r) => !r.id || !seen.has(r.id))
+                .slice(0, FIRE_PAGE - merged.length)
+                // Declared out with containment never filled in: not "0%".
+                .map((r) => ({ ...r, pc: 100 }));
+  }
+  const out = json(200, { items: merged.slice(0, 40), older });
   out.headers.set("Cache-Control", "s-maxage=600");
   await cache.put(CACHE_KEY, out.clone());
   return out;
