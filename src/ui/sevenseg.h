@@ -17,9 +17,9 @@ int  sevenSegDraw(TFT_eSPI &tft, const char *s, int x, int y, int h,
 // `edge` at its outline (see colTubeEdge in theme.h).
 int  sevenSegDrawTube(TFT_eSPI &tft, const char *s, int x, int y, int h,
                       uint16_t core, uint16_t edge);
-// Centred digits + a 7 px degree ring in its own colour.
+// Centred lit-tube digits + a 7 px degree ring in its own colour.
 int  sevenSegDegree(TFT_eSPI &tft, const char *s, int cx, int y, int h,
-                    uint16_t fg, uint16_t ring, uint16_t bg);
+                    uint16_t fg, uint16_t ring);
 // Ink bounds relative to the string origin. A "1" only lights the right-hand
 // segments, so centring the glyph box leaves it visibly off-centre.
 int  sevenSegInkX0(int h, const char *s);
