@@ -169,21 +169,17 @@ void screenEwsDraw(TFT_eSPI &tft, bool wifiOk) {
 
     // ── Big level number ──────────────────────────────────────────────────
     y += 14;
-    char lvl[4]; snprintf(lvl, sizeof(lvl), "%d", s_level);
+    char lvl[8]; snprintf(lvl, sizeof(lvl), "%d/5", s_level);
 
-    // Centre the "N/5" unit by its ink: a 7-seg "1" only lights the right
-    // verticals, so centring the glyph box pushed the whole unit left.
-    const char *slash5 = "/5";
-    int inkL = sevenSegInkX0(47, lvl), inkR = sevenSegInkX1(47, lvl);
-    int sw = signWidth(tft, slash5, SIGN_LG);
-    int total = (inkR - inkL) + 6 + sw;
-    int lx = cx - total / 2 - inkL;
-    sevenSegDrawTube(tft, lvl, lx, y + 1, 47, lc, colTubeEdge(lc));
-    signText(tft, slash5, lx + inkR + 6, y + 16, SIGN_LG, lc, COL_BG);
+    // Centred by its ink: a 7-seg "1" only lights the right verticals, so
+    // centring the digit boxes pushed the whole unit right.
+    int lx = cx - (sevenSegInkX0(47, lvl) + sevenSegInkX1(47, lvl)) / 2;
+    sevenSegDrawTube(tft, lvl, lx, y + 3, 47, lc, colTubeEdge(lc));
 
     // ── Alert status word ─────────────────────────────────────────────────
     y += 52;
-    signCenter(tft, s_alert, cx, y - 2, SIGN_LG, lc, COL_BG);
+    // Midway between the digits above and the z-score below, by ink.
+    signCenter(tft, s_alert, cx, y + 5, SIGN_LG, lc, COL_BG);
 
     // ── Z-score ───────────────────────────────────────────────────────────
     // 31 px clears the 26 px status word above (its ink hangs 4 px below the

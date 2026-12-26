@@ -50,7 +50,7 @@ export default {
 
     // GET /gridmap — outage markers for the MAP, one per qualifying county
     if (url.pathname === "/gridmap") {
-      return await serveGridMap(url);
+      return await serveGridMap(url, env);
     }
 
     // GET /storms — active tornado / severe thunderstorm / flash flood warnings
@@ -716,6 +716,13 @@ async function gvpRegion(v) {
 //   /trend/data            24 h national customers-out series
 //   /trend/data?stateFips  same for the caller's state
 //
+// Credit is a condition of use: the device shows the source name and the README
+// links massoutage.com.
+//
+// ODIN froze on 2026-12-08 while still answering 200 with the same records, so
+// with a key set it is never a fallback: a MassOutage failure serves the last
+// good MassOutage payload instead.
+//
 // Without a key, history is sampled into KV (GRID_HISTORY) once per cache
 // miss (~10 min) and by a cron trigger, so the charts fill in over 24 h.
 // Fresh 10 min, stale 6 h.
@@ -746,8 +753,8 @@ async function serveGrid(request, url, env) {
 
   // Cache per region: the local block depends on the caller's state.
   const rk = encodeURIComponent(region.toLowerCase() || "-");
-  const CACHE_KEY = `https://qsmoke-cache/grid-v2?r=${rk}`;
-  const STALE_KEY = `https://qsmoke-cache/grid-v2-stale?r=${rk}`;
+  const CACHE_KEY = `https://qsmoke-cache/grid-v3?r=${rk}`;
+  const STALE_KEY = `https://qsmoke-cache/grid-v3-stale?r=${rk}`;
 
   const fresh = await cache.match(CACHE_KEY);
   if (fresh) return fresh;
@@ -776,10 +783,7 @@ async function serveGrid(request, url, env) {
 }
 
 async function buildGrid(env, region) {
-  if (env && env.MO_API_KEY) {
-    try { return await buildMassOutage(region, env.MO_API_KEY); }
-    catch (e) { console.log(`grid massoutage: ${e.message}`); }
-  }
+  if (env && env.MO_API_KEY) return await buildMassOutage(region, env.MO_API_KEY);
   return await buildOdin(region);
 }
 
@@ -787,6 +791,8 @@ async function buildGrid(env, region) {
 async function buildMassOutage(region, key) {
   const summary = await moGet("/live/summary", key);
   const nat = summary.national || {};
+  // A changed response shape must not read as "nobody is without power".
+  if (!Number.isFinite(nat.customers_out)) throw new Error("MassOutage: no national total");
   const states = (summary.states || [])
     .slice()
     .sort((a, b) => (b.customers_out || 0) - (a.customers_out || 0));
@@ -872,7 +878,7 @@ async function moGet(path, key) {
         "User-Agent": "Quantum-Meteor/1.0",
         "Accept": "application/json",
         "Accept-Encoding": "identity",
-        ...(key ? { "Authorization": `Bearer ${key}` } : {}),
+        ...(key ? { "Authorization": `Bearer ${key.trim()}` } : {}),
       },
       signal: ctrl.signal,
     });
@@ -881,7 +887,8 @@ async function moGet(path, key) {
       throw new Error(`MassOutage 429 (retry ${ra || "?"}s)`);
     }
     if (!resp.ok) throw new Error(`MassOutage ${resp.status}`);
-    return await resp.json();
+    const body = await resp.json();
+    return body.data || body;          // v1 wraps every payload in { data, meta }
   } finally {
     clearTimeout(timer);
   }
@@ -951,10 +958,12 @@ async function odinStates() {
 async function recordHistory(env, payload, allStates) {
   if (!env || !env.GRID_HISTORY) return null;
   const KV = env.GRID_HISTORY;
+  // One history per source: the two count different sets of utilities.
+  const HIST = payload.source === "ODIN" ? "hist:v1" : "hist:mo";
   const now = Math.floor(Date.now() / 1000);
 
   let arr = [];
-  try { arr = (await KV.get("hist:v1", "json")) || []; }
+  try { arr = (await KV.get(HIST, "json")) || []; }
   catch (e) { console.log(`grid hist get: ${e.message}`); }
   if (!Array.isArray(arr)) arr = [];
 
@@ -969,7 +978,7 @@ async function recordHistory(env, payload, allStates) {
     arr.push({ t: now, n: payload.national.now, s });
     while (arr.length && now - arr[0].t > 86400) arr.shift();
     if (arr.length > 200) arr.splice(0, arr.length - 200);
-    try { await KV.put("hist:v1", JSON.stringify(arr)); }
+    try { await KV.put(HIST, JSON.stringify(arr)); }
     catch (e) { console.log(`grid hist put: ${e.message}`); }
   }
   return arr;
@@ -1658,56 +1667,70 @@ async function serveFire() {
 }
 
 // ── /gridmap — outage markers for the MAP, one per county ────────────────
-// Same ODIN source as /grid, different shape: ODIN has no coordinates, so
+// Same source as /grid, different shape: neither feed has coordinates, so
 // each county FIPS is resolved against the bundled Census centroid table.
 // Only counties at or above `min` customers appear — an unremarkable day
 // would otherwise paint the map with dots of five customers each.
 // ?min=N overrides the threshold (default 1000); the default is not cached
 // twice, the parameter is part of the key.
+// Rows for the map as [fips, customers out], largest first.
+async function massOutageCounties(key) {
+  const doc = await moGet("/live/map", key);
+  if (!doc.counties) throw new Error("MassOutage: no counties");
+  return Object.entries(doc.counties)
+    .map(([fips, v]) => [fips, Math.round((v && v[0]) || 0)])
+    .sort((a, b) => b[1] - a[1]);
+}
+
+async function odinCounties() {
+  const q = "?select=" + encodeURIComponent(
+    "state,county,communitydescriptor,sum(metersaffected) as out") +
+    "&group_by=" + encodeURIComponent("state,county,communitydescriptor") +
+    "&order_by=" + encodeURIComponent("out desc") +
+    "&limit=400";
+  const resp = await fetch(ODIN_BASE + q, {
+    headers: { "User-Agent": "Quantum-Meteor/1.0", "Accept-Encoding": "identity" },
+  });
+  if (!resp.ok) throw new Error(`ODIN ${resp.status}`);
+  const doc = await resp.json();
+  return (doc.results || []).map((r) => [r.communitydescriptor, Math.round(r.out || 0)]);
+}
+
 const GRIDMAP_MIN = 1000;
 const GRIDMAP_MAX = 80;
 
-async function serveGridMap(url) {
+async function serveGridMap(url, env) {
   const cache = caches.default;
   const min = Math.max(0, parseInt(url.searchParams.get("min"), 10) || GRIDMAP_MIN);
-  const CACHE_KEY = `https://qsmoke-cache/gridmap-v1?min=${min}`;
-  const STALE_KEY = `https://qsmoke-cache/gridmap-v1-stale?min=${min}`;
+  const CACHE_KEY = `https://qsmoke-cache/gridmap-v2?min=${min}`;
+  const STALE_KEY = `https://qsmoke-cache/gridmap-v2-stale?min=${min}`;
 
   const fresh = await cache.match(CACHE_KEY);
   if (fresh) return fresh;
 
   try {
-    const q = "?select=" + encodeURIComponent(
-      "state,county,communitydescriptor,sum(metersaffected) as out") +
-      "&group_by=" + encodeURIComponent("state,county,communitydescriptor") +
-      "&order_by=" + encodeURIComponent("out desc") +
-      "&limit=400";
-    const resp = await fetch(ODIN_BASE + q, {
-      headers: { "User-Agent": "Quantum-Meteor/1.0", "Accept-Encoding": "identity" },
-    });
-    if (!resp.ok) throw new Error(`ODIN ${resp.status}`);
-    const doc = await resp.json();
+    const key = env && env.MO_API_KEY;
+    const rows = key ? await massOutageCounties(key) : await odinCounties();
 
     let national = 0;
     const items = [];
-    for (const row of doc.results || []) {
-      const out = Math.round(row.out || 0);
+    for (const [fips, out] of rows) {
       national += out;
       if (out < min || items.length >= GRIDMAP_MAX) continue;
-      const pt = countyCentroid(row.communitydescriptor);
+      const pt = countyCentroid(fips);
       if (!pt) continue;                        // territory outside the table
       items.push({
-        f: String(row.communitydescriptor).padStart(5, "0"),
+        f: String(fips).padStart(5, "0"),
         la: pt[0],
         lo: pt[1],
         o: out,
       });
     }
 
-    if (!items.length && !national) throw new Error("ODIN returned no records");
+    if (!items.length && !national) throw new Error("no outage records");
     const payload = {
       updated: new Date().toISOString(),
-      src: "ODIN",
+      src: key ? "MassOutage" : "ODIN",
       min,
       total: national,
       items,

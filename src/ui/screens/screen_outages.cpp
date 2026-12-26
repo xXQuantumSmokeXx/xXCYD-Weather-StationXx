@@ -263,8 +263,9 @@ static void drawOutTotals(TFT_eSPI &tft, int y) {
 
     // Source tag on the right â€” ODIN's coverage is participating utilities
     // only, so the figure must not read as a national total.
-    if (s_counties > 0) snprintf(line, sizeof(line), "%s counties", b);
-    else                copyFit(s_source, line, sizeof(line));
+    // It is also the credit MassOutage asks for, so it wins over the counties.
+    if (s_source[0]) copyFit(s_source, line, sizeof(line));
+    else             snprintf(line, sizeof(line), "%s counties", b);
     int w = signWidth(tft, line, SIGN_MD);
     signText(tft, line, X1 - w, y + 1, SIGN_MD, g_themeColor, COL_BG);
 
@@ -273,7 +274,11 @@ static void drawOutTotals(TFT_eSPI &tft, int y) {
     if (s_stateCount > 0) {
         for (int i = 0; i < s_stateCount; i++) {
             char o[12], abbr[8];
-            fmtShort(s_states[i].out, o, sizeof(o));
+            // Four cells share the row: "WA 58.8k" is too wide, "WA 59k" fits.
+            if (s_states[i].out >= 10000)
+                snprintf(o, sizeof(o), "%ldk", (long)((s_states[i].out + 500) / 1000));
+            else
+                fmtShort(s_states[i].out, o, sizeof(o));
             snprintf(abbr, sizeof(abbr), "%s ", s_states[i].abbr);
             x += signText(tft, abbr, x, y + 25, SIGN_MD, g_themeColor, COL_BG);
             x += signText(tft, o, x, y + 25, SIGN_MD, COL_WHITE, COL_BG) + 10;

@@ -59,6 +59,13 @@ static void drawDigit(TFT_eSPI &tft, char ch, int x, int y, int h, uint16_t col,
         tft.fillRect(x + in, y + h - s + in, s - 2 * in, s - 2 * in, col);
         return;
     }
+    if (ch == '/') {
+        // One slanted stroke across the middle of the digit box.
+        const int x0 = x + w / 6, run = w - w / 3 - t;
+        for (int r = in; r < h - in; r++)
+            tft.drawFastHLine(x0 + run - r * run / (h - 1) + in, y + r, t - 2 * in, col);
+        return;
+    }
     if (ch != '-' && (ch < '0' || ch > '9')) return;
 
     // A minus is the middle bar alone; without it -5 read as 5.
@@ -158,7 +165,7 @@ static void inkBounds(int h, const char *s, int *x0, int *x1) {
             if (cx + rx > hi) hi = cx + rx;
             cx += w + gap;
         } else {
-            cx += t + gap;
+            cx += (*p == ' ' || *p == '.' || *p == ':') ? t + gap : w + gap;
         }
     }
     if (lo > hi) { lo = 0; hi = 0; }
