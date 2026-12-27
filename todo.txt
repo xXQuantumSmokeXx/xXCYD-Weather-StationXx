@@ -53,6 +53,20 @@ CYD-Weather TODO
 
 ───── Completed ─────────────────────────────────────────────────────────────
 
+v1.6.10 — Edge Case
+------------------------------
+[x] Weather icons — dark edge outline on 2-USB (2026-12-27)
+    - The 2-USB panel showed a thin black rim around the themed Meteocons
+      clouds; the 1-USB panel hid it. Cause: per-pixel alpha blending of
+      the LANCZOS coverage edge. Gamma-correct blending only moved the rim
+      closer to the edge, so the edge is now thresholded: coverage < 96
+      dropped, the rest drawn at full theme colour — no dim rim pixel.
+    - Verified normal on the 2-USB board via M5Launcher SD install of the
+      app-only 2-USB build.
+    - Only CYD-Weather-2usb.bin was rebuilt; CYD-Weather-1usb.bin is the
+      unchanged v1.6.9 image (same SHA256), re-attached so the release has
+      both variants. The shared icons.cpp means the next 1-USB build gets it.
+
 v1.6.9 — Bright Signals
 ------------------------------
 [x] Colour polish (2026-12-27)
@@ -65,19 +79,6 @@ v1.6.9 — Bright Signals
     - MAP / WX MAP: legend values white, labels theme (MAP off-state dims
       the whole cell as before).
     - Flashed to the 1-USB board.
-
-[x] Weather icons — dark edge outline on 2-USB (2026-12-27, post-release, no tag)
-    - The 2-USB panel showed a thin black rim around the themed Meteocons
-      clouds; the 1-USB panel hid it. Cause: per-pixel alpha blending of
-      the LANCZOS coverage edge. Gamma-correct blending only moved the rim
-      closer to the edge, so the edge is now thresholded: coverage < 96
-      dropped, the rest drawn at full theme colour — no dim rim pixel.
-    - Verified normal on the 2-USB board via M5Launcher SD install of the
-      app-only 2-USB build.
-    - Master's CYD-Weather-2usb.bin rebuilt with the fix; CYD-Weather-1usb.bin
-      unchanged (v1.6.9 image, never showed the rim). No new tag or release —
-      the v1.6.9 release asset stays the old 2-USB image.
-    - The fix is in shared src/ui/icons.cpp, so the next 1-USB build gets it.
 
 v1.6.8 — Nip & Tuck
 ------------------------------
