@@ -51,55 +51,7 @@ CYD-Weather TODO
       * drop labels at low zoom, show them only when zoomed in.
     - The data is fine; this is purely legibility.
 
-Worker — /fireballs retired (2026-11-14)
-----------------------------------------
-[x] /fireballs retired; the route is gone.
-    - IMO's browse_events has been 503 since ~2026-07 and its report link now
-      opens the AMS-built viewer, whose terms forbid reuse in another
-      application. No same-semantics source exists. NASA CNEOS was re-checked:
-      it is sensor-detected bolides (energy/lat/lon/alt/vel), not IMO witness
-      reports, and had 0 events in the 30 days to 2026-11-14.
-    - Removed serveFireballs / fetchIMO / parseFireballs and the status-list
-      entry. Unknown paths now return 404 instead of the catch-all status
-      payload, so a forgotten consumer cannot read a 200 as success.
-    - Consumers updated in D:\MayDayVR\MayDay-AI: the portal and MCP
-      allowlists, intel_ondemand.py WORKER_PATHS/TRIGGERS/render, the trigger
-      test (fireballs must not fire), and replaced fireballs-1 with a
-      fireballs-retired no-fetch case.
-      COMMANDER_CONSOLE.md no longer lists it. MaydaySentinel's unused helper,
-      TTL and contract notes were cleaned up too.
-    - Local wrangler check: /fireballs -> 404; / no longer lists it. No device
-      change, so no firmware release.
-
-Worker — /cme source moved (2026-11-17)
----------------------------------------
-[x] /cme no longer depends on a Cloudflare-blocked host.
-    - ccmc.gsfc.nasa.gov began hanging from Workers egress; HTTP and HTTPS
-      both abort at the 8 s timeout. kauai.ccmc.gsfc.nasa.gov has been dead
-      for months. Every cold miss burned 16 s and returned 500.
-    - Primary is now api.nasa.gov/DONKI/CME. It needs api_key=DEMO_KEY, which
-      is public but 10 requests/hour per egress IP; the dead sources are gone.
-    - /cme and /solar share one cached fetch: 1 h fresh, 24 h stale, plus a
-      7-day last-good in KV (cme:last:v1). /solar used to call DONKI on its own
-      5-minute loop and would have spent the whole budget.
-    - A KV hit refills the fresh slot for 2 minutes, so a failing upstream is
-      retried soon instead of going dark for the hour. Cache writes are
-      non-fatal; a storage error cannot 500 the route.
-    - Why the KV copy: the wall probes every 60 min and the fresh cache lived
-      exactly 60 min, so the probe kept landing on cold misses; a 429 there
-      read as CME DOWN until the next probe.
-    - Deployed cea20104; commits 613f648, 5156e52. No device change — the CYD
-      reads cme/cmeTime from /solar, and that payload shape is unchanged.
-
-Worker — crew news digest (2026-11-17)
---------------------------------------
-[x] ?crew=1 returns 12 items instead of 8.
-    - The five feeds already carry plenty (118 items measured: BBC 25,
-      Guardian 45, Al Jazeera 25, DW 13, NPR 10); the 8-item cap was the limit.
-    - Cache key bumped to news-crew-v4 so the old 8-item payload is not served.
-    - The plain /news used by the CYD is untouched: still 10 {title, when}
-      items, verified live after the deploy. No device change, no firmware
-      release.
+───── Completed ─────────────────────────────────────────────────────────────
 
 v1.6.9 — Bright Signals
 ------------------------------
@@ -255,6 +207,56 @@ v1.5.8 — Wake Up Call
     - [x] README: Somnus Intelligent Power Management section covers tap to
       wake for the inactivity timer, scheduled sleep and PWR OFF.
     - Both variants built clean; images attached to the release.
+
+Worker — /cme source moved (2026-11-17)
+---------------------------------------
+[x] /cme no longer depends on a Cloudflare-blocked host.
+    - ccmc.gsfc.nasa.gov began hanging from Workers egress; HTTP and HTTPS
+      both abort at the 8 s timeout. kauai.ccmc.gsfc.nasa.gov has been dead
+      for months. Every cold miss burned 16 s and returned 500.
+    - Primary is now api.nasa.gov/DONKI/CME. It needs api_key=DEMO_KEY, which
+      is public but 10 requests/hour per egress IP; the dead sources are gone.
+    - /cme and /solar share one cached fetch: 1 h fresh, 24 h stale, plus a
+      7-day last-good in KV (cme:last:v1). /solar used to call DONKI on its own
+      5-minute loop and would have spent the whole budget.
+    - A KV hit refills the fresh slot for 2 minutes, so a failing upstream is
+      retried soon instead of going dark for the hour. Cache writes are
+      non-fatal; a storage error cannot 500 the route.
+    - Why the KV copy: the wall probes every 60 min and the fresh cache lived
+      exactly 60 min, so the probe kept landing on cold misses; a 429 there
+      read as CME DOWN until the next probe.
+    - Deployed cea20104; commits 613f648, 5156e52. No device change — the CYD
+      reads cme/cmeTime from /solar, and that payload shape is unchanged.
+
+Worker — crew news digest (2026-11-17)
+--------------------------------------
+[x] ?crew=1 returns 12 items instead of 8.
+    - The five feeds already carry plenty (118 items measured: BBC 25,
+      Guardian 45, Al Jazeera 25, DW 13, NPR 10); the 8-item cap was the limit.
+    - Cache key bumped to news-crew-v4 so the old 8-item payload is not served.
+    - The plain /news used by the CYD is untouched: still 10 {title, when}
+      items, verified live after the deploy. No device change, no firmware
+      release.
+
+Worker — /fireballs retired (2026-11-14)
+----------------------------------------
+[x] /fireballs retired; the route is gone.
+    - IMO's browse_events has been 503 since ~2026-07 and its report link now
+      opens the AMS-built viewer, whose terms forbid reuse in another
+      application. No same-semantics source exists. NASA CNEOS was re-checked:
+      it is sensor-detected bolides (energy/lat/lon/alt/vel), not IMO witness
+      reports, and had 0 events in the 30 days to 2026-11-14.
+    - Removed serveFireballs / fetchIMO / parseFireballs and the status-list
+      entry. Unknown paths now return 404 instead of the catch-all status
+      payload, so a forgotten consumer cannot read a 200 as success.
+    - Consumers updated in D:\MayDayVR\MayDay-AI: the portal and MCP
+      allowlists, intel_ondemand.py WORKER_PATHS/TRIGGERS/render, the trigger
+      test (fireballs must not fire), and replaced fireballs-1 with a
+      fireballs-retired no-fetch case.
+      COMMANDER_CONSOLE.md no longer lists it. MaydaySentinel's unused helper,
+      TTL and contract notes were cleaned up too.
+    - Local wrangler check: /fireballs -> 404; / no longer lists it. No device
+      change, so no firmware release.
 
 v1.5.7 — Lights Out
 ------------------------------
@@ -457,93 +459,6 @@ Session: 2026-10-29 (v1.5.2 Time Check)
       and OUTAGES used to freeze until the next full redraw.
     - Both variants rebuilt for v1.5.2.
 
-Release how-to: version = git tag + this file (no code constant).  The tag's
-first line is the release title and the rest is the notes.  Manual process:
-commit code + todo.txt + both .bin, tag with `git tag -a vX.Y.Z -F <msg>`,
-push master and the tag, then `gh release create vX.Y.Z --title … --notes-file
-… <both .bin>`.  File is tracked lowercase — `git add todo.txt`, not TODO.txt.
-
-───── 2026-10-29 — future list pruned ───────────────────────────────────────
-Open candidates now sit in Next To Do; the rest are under Not planned with a
-reason.  Constraints: the SETTINGS grid caps at 16 pages (14 today → 16 at
-2×8, no third row), and the Worker is shared with MayDay — /outbreaks, /cme,
-/ews and /volcanoes are Nova/portal contracts, not CYD-only. /fireballs was
-retired on 2026-11-14 (see the Worker entry above).
-
-Sequence: Phase 0 FIRES stamp DONE → rename at v2.0, no page slot.  Lightning
-was promoted back to Next To Do 2026-11-14 as a WX MAP layer; radar/nowcast
-(former WX MAP phase 2) and the EMSC second-source work were dropped the same
-day.  Water, ORBIT and ICE were dropped 2026-10-29.
-
-Phase 0 — DONE (screen_fires.cpp): an empty result now stamps s_fetchedMs =
-millis() at the end of the fetch, so stale() backs off for the cache window
-instead of re-fetching on every redraw.  Kept here as a closed item.
-
-───── Not planned / folded (kept so they don't resurface) ───────────────────
-[-] Water / Hydrology (HYDRO + TIDES) — dropped 2026-10-29. Sources and the
-    /hydro + /tides names stay valid if it ever returns.
-[-] ICE — freeze/thaw + black-ice window — dropped 2026-10-29. The road-surface
-    estimate was too speculative for a display slot.
-[-] ORBIT — ISS passes + Starlink trains — dropped 2026-10-29 to keep the list
-    winter-focused. Celestrak TLEs + SGP4 in the Worker is the route if it
-    returns; it needs one page.
-[-] HEALTH / WHO outbreaks — not a CYD screen. The Worker /outbreaks feed stays
-    for Nova/MayDay; the device does not consume it. Slow global news, duplicate
-    updates, blank locations, no severity field, and it duplicates NEWS.
-[-] Internet Outage Monitor — Cloudflare Radar needs a token; DownDetector is
-    scraping/ToS. A compact WiFi/heap/last-sync line in SETTINGS at most.
-[-] GPS / GNSS Status — the CYD has no receiver. Re-scope to GPS jamming
-    (gpsjam.org) only if a page frees up; otherwise closed.
-[-] Cell Tower Status — OpenCelliD needs a key; low value on this form factor.
-[-] NWS Watches & Warnings (expanded) — fold into FIRETEAM, which already
-    consumes the NWS alert feed. No page needed.
-[-] Disaster Declarations — OpenFEMA is keyless but bulky; a SETTINGS line at
-    most, not a screen.
-[-] Aviation — NOTAMs / TFRs — FAA API is keyed. If aviation returns, use
-    aviationweather.gov METAR/TAF (keyless).
-[-] Aviation — ADS-B Traffic Density — OpenSky anonymous is rate-limited and
-    low value here; ADS-B Exchange is keyed.
-
-───── Completed ─────────────────────────────────────────────────────────────
-
-[x] OUTAGES — MassOutage key upgrade — passed on (2026-10-23)
-    - ODIN stays the shipped source; the key route is kept
-      below for reference if that decision ever changes.
-    - Free account: massoutage.com/account/api → copy the bearer key
-    - Key lives in a local text file, NOT the repo:
-        quantum-meteor-api/massoutage_key.txt   (gitignored — same idea as
-        wifi.txt for the CYD: creds on disk, never committed)
-    - Push it to the Worker as a secret (server-side; the CYD never sees it):
-        npx wrangler secret put MO_API_KEY < quantum-meteor-api\massoutage_key.txt
-      Write the file with NO trailing newline (a stray \n corrupts the
-      Authorization header) — e.g. Set-Content -NoNewline.
-    - No code change: buildMassOutage() activates whenever env.MO_API_KEY
-      exists; without it the Worker uses ODIN
-    - Expected result: source "MassOutage", national ~76k (vs ODIN's ~11k),
-      the provider's real 24 h series immediately, and a county count back
-      in the incidents row
-    - Verify: /grid returns source MassOutage; the header number rises
-
-[x] OUTAGES — wording: "560 incidents" → "ACTIVE REPORTS" — passed on (2026-10-23)
-    - Each count is a utility/county outage record, not a distinct event
-
-[x] Power Outage Tracking — SHIPPED as OUTAGES (2026-10-22)
-    - Keyless nationwide summary found: DOE/ORNL ODIN via openenergyhub.ornl.gov
-      (OpenDataSoft API, no key, county incidents, sum/group_by aggregations).
-      The earlier "no single free nationwide API exists" note is obsolete.
-    - FEMA EAGLE-I FeatureServer still requires a token; EAGLE-I historic
-      dataset is access-restricted.
-    - MassOutage (massoutage.com) has better coverage + true history but its
-      keyless tier is 5 req / 5 min per IP — unusable from a Worker's shared
-      egress IPs. Kept as an optional keyed upgrade in the Worker.
-
-[x] Power Grid Status — DROPPED (2026-10-22, folded into OUTAGES)
-    - Kardashev keyless load verified working (7/7 ISOs, 283 GW total), but
-      fuel mix was unusable: PJM absent, CAISO timestamps +16 h, and the
-      aggregate came out 24.6% solar / 6.3% wind. ISO load block was cut.
-    - EIA Grid Monitor needs an API key — excluded by the no-keys rule.
-    - Remaining idea: true national load/mix if a key-free source appears.
-
 v1.5.2 — Time Check
 ------------------------------
 [x] SOLAR timestamp and top-bar clock fix (2026-10-29)
@@ -638,6 +553,31 @@ v1.4.9 — Link Restored
     Reddit returned 429 for this IP and the 25 KB feed exceeded the capture
     build's ~7 KB TLS budget; the Worker now trims it to ~1.1 KB.
 
+[x] OUTAGES — MassOutage key upgrade — passed on (2026-10-23)
+    - ODIN stays the shipped source; the key route is kept
+      below for reference if that decision ever changes.
+    - Free account: massoutage.com/account/api → copy the bearer key
+    - Key lives in a local text file, NOT the repo:
+        quantum-meteor-api/massoutage_key.txt   (gitignored — same idea as
+        wifi.txt for the CYD: creds on disk, never committed)
+    - Push it to the Worker as a secret (server-side; the CYD never sees it):
+        npx wrangler secret put MO_API_KEY < quantum-meteor-api\massoutage_key.txt
+      Write the file with NO trailing newline (a stray \n corrupts the
+      Authorization header) — e.g. Set-Content -NoNewline.
+    - No code change: buildMassOutage() activates whenever env.MO_API_KEY
+      exists; without it the Worker uses ODIN
+    - Expected result: source "MassOutage", national ~76k (vs ODIN's ~11k),
+      the provider's real 24 h series immediately, and a county count back
+      in the incidents row
+    - Verify: /grid returns source MassOutage; the header number rises
+
+[x] OUTAGES — wording: "560 incidents" → "ACTIVE REPORTS" — passed on (2026-10-23)
+    - Each count is a utility/county outage record, not a distinct event
+
+[x] OUTAGES — full 24 h gallery screenshot (2026-10-23)
+    - Gallery image accepted as-is; the 24 h sparkline was not
+      re-captured. Closed by the Commander, 2026-10-23.
+
 v1.4.8 — Grid Down
 ------------------------------
 [x] METEORS replaced by OUTAGES (2026-10-22)
@@ -675,9 +615,22 @@ v1.4.8 — Grid Down
     - Screenshots captured via the capture build and added to the README
       gallery (AEWS / FIRETEAM / OUTAGES)
 
-[x] OUTAGES — full 24 h gallery screenshot (2026-10-23)
-    - Gallery image accepted as-is; the 24 h sparkline was not
-      re-captured. Closed by the Commander, 2026-10-23.
+[x] Power Outage Tracking — SHIPPED as OUTAGES (2026-10-22)
+    - Keyless nationwide summary found: DOE/ORNL ODIN via openenergyhub.ornl.gov
+      (OpenDataSoft API, no key, county incidents, sum/group_by aggregations).
+      The earlier "no single free nationwide API exists" note is obsolete.
+    - FEMA EAGLE-I FeatureServer still requires a token; EAGLE-I historic
+      dataset is access-restricted.
+    - MassOutage (massoutage.com) has better coverage + true history but its
+      keyless tier is 5 req / 5 min per IP — unusable from a Worker's shared
+      egress IPs. Kept as an optional keyed upgrade in the Worker.
+
+[x] Power Grid Status — DROPPED (2026-10-22, folded into OUTAGES)
+    - Kardashev keyless load verified working (7/7 ISOs, 283 GW total), but
+      fuel mix was unusable: PJM absent, CAISO timestamps +16 h, and the
+      aggregate came out 24.6% solar / 6.3% wind. ISO load block was cut.
+    - EIA Grid Monitor needs an API key — excluded by the no-keys rule.
+    - Remaining idea: true national load/mix if a key-free source appears.
 
 v1.4.7 — Under Watch (2026-10-08)
 [x] Volcanoes screen — USGS elevated statuses merged with new-activity feeds
@@ -918,3 +871,52 @@ v1.2.9
 [x] Improve battery percentage accuracy (partial — Layer 1 done in v1.3.1)
     - Added EMA filter (alpha=0.12), 50-sample ADC averaging
     - Added BATT_SAG_OFFSET_MV, configurable BATT_DIVIDER_RATIO
+
+───── Notes / reference ───────────────────────────────────────────────────────
+
+Release how-to: version = git tag + this file (no code constant).  The tag's
+first line is the release title and the rest is the notes.  Manual process:
+commit code + todo.txt + both .bin, tag with `git tag -a vX.Y.Z -F <msg>`,
+push master and the tag, then `gh release create vX.Y.Z --title … --notes-file
+… <both .bin>`.  File is tracked lowercase — `git add todo.txt`, not TODO.txt.
+
+───── 2026-10-29 — future list pruned ───────────────────────────────────────
+Open candidates now sit in Next To Do; the rest are under Not planned with a
+reason.  Constraints: the SETTINGS grid caps at 16 pages (14 today → 16 at
+2×8, no third row), and the Worker is shared with MayDay — /outbreaks, /cme,
+/ews and /volcanoes are Nova/portal contracts, not CYD-only. /fireballs was
+retired on 2026-11-14 (see the Worker entry above).
+
+Sequence: Phase 0 FIRES stamp DONE → rename at v2.0, no page slot.  Lightning
+was promoted back to Next To Do 2026-11-14 as a WX MAP layer; radar/nowcast
+(former WX MAP phase 2) and the EMSC second-source work were dropped the same
+day.  Water, ORBIT and ICE were dropped 2026-10-29.
+
+Phase 0 — DONE (screen_fires.cpp): an empty result now stamps s_fetchedMs =
+millis() at the end of the fetch, so stale() backs off for the cache window
+instead of re-fetching on every redraw.  Kept here as a closed item.
+
+───── Not planned / folded (kept so they don't resurface) ───────────────────
+[-] Water / Hydrology (HYDRO + TIDES) — dropped 2026-10-29. Sources and the
+    /hydro + /tides names stay valid if it ever returns.
+[-] ICE — freeze/thaw + black-ice window — dropped 2026-10-29. The road-surface
+    estimate was too speculative for a display slot.
+[-] ORBIT — ISS passes + Starlink trains — dropped 2026-10-29 to keep the list
+    winter-focused. Celestrak TLEs + SGP4 in the Worker is the route if it
+    returns; it needs one page.
+[-] HEALTH / WHO outbreaks — not a CYD screen. The Worker /outbreaks feed stays
+    for Nova/MayDay; the device does not consume it. Slow global news, duplicate
+    updates, blank locations, no severity field, and it duplicates NEWS.
+[-] Internet Outage Monitor — Cloudflare Radar needs a token; DownDetector is
+    scraping/ToS. A compact WiFi/heap/last-sync line in SETTINGS at most.
+[-] GPS / GNSS Status — the CYD has no receiver. Re-scope to GPS jamming
+    (gpsjam.org) only if a page frees up; otherwise closed.
+[-] Cell Tower Status — OpenCelliD needs a key; low value on this form factor.
+[-] NWS Watches & Warnings (expanded) — fold into FIRETEAM, which already
+    consumes the NWS alert feed. No page needed.
+[-] Disaster Declarations — OpenFEMA is keyless but bulky; a SETTINGS line at
+    most, not a screen.
+[-] Aviation — NOTAMs / TFRs — FAA API is keyed. If aviation returns, use
+    aviationweather.gov METAR/TAF (keyless).
+[-] Aviation — ADS-B Traffic Density — OpenSky anonymous is rate-limited and
+    low value here; ADS-B Exchange is keyed.
