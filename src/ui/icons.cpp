@@ -6,19 +6,16 @@
 
 // Weather icons are the Meteocons set (Bas Milius, MIT): hand-drawn filled
 // shapes rasterised to 48 / 40 / 32 px RGB565 + alpha (src/ui/meteo_icons.cpp).
-// They bring colour to the icon column, so they are drawn over the panel's
-// background colour with per-pixel alpha blending in normal mode, and as a
-// monochrome silhouette in "Light" (inverted) mode where the background is
-// white and pale cloud fills would disappear.
-
-static inline uint16_t blend565(uint16_t fg, uint16_t bg, uint8_t a) {
-    if (a == 0) return bg;
-    if (a == 255) return fg;
-    uint32_t r = ((fg >> 11) & 0x1F) * a + ((bg >> 11) & 0x1F) * (255 - a);
-    uint32_t g = ((fg >>  5) & 0x3F) * a + ((bg >>  5) & 0x3F) * (255 - a);
-    uint32_t b = (fg        & 0x1F) * a + (bg        & 0x1F) * (255 - a);
-    return (uint16_t)(((r / 255) << 11) | ((g / 255) << 5) | (b / 255));
-}
+// They are drawn as a flat monochrome silhouette in the active theme colour.
+//
+// The alpha plane is a coverage mask with a soft (LANCZOS) edge.  Blending that
+// edge produced a dark rim around the cloud: the 1-USB panel hid it, but the
+// 2-USB panel showed it as a black outline, and gamma-correcting the blend only
+// moved the outline closer to the edge.  Most of the faint edge is ringing from
+// the downscale (alpha 1..5 alone is more than a third of the partial pixels),
+// so no blend is used: pixels below the coverage cut are dropped and the rest
+// are drawn at full theme colour.  No dim rim pixel is ever drawn.
+#define ICON_COVERAGE_CUT 96
 
 // "7:23a" / "4:36p" -> hour 0..23, -1 on a placeholder.
 static int sunHour(const char *s) {
@@ -72,7 +69,6 @@ void drawWeatherIcon(TFT_eSPI &tft, WxIcon icon, int cx, int cy, int r,
     const int size = r * 2;
     const int si = (size >= 46) ? M_SIZE_48 : (size >= 38) ? M_SIZE_40 : M_SIZE_32;
     const MeteoImg &im = g_meteoIcons[pickIcon(icon, hourIsNight(hour < 0 ? currentLocalHour() : hour))][si];
-    const uint16_t bg = COL_BG;
     const int x0 = cx - im.w / 2;
     const int y0 = cy - im.w / 2;
 
@@ -80,14 +76,11 @@ void drawWeatherIcon(TFT_eSPI &tft, WxIcon icon, int cx, int cy, int r,
         const uint16_t *prow = im.px + y * im.w;
         const uint8_t *arow = im.a + y * im.w;
         for (int x = 0; x < im.w; x++) {
-            uint8_t a = arow[x];
-            if (a == 0) continue;
-            // Themed: the icon is drawn in the active theme colour, the
-            // Meteocons colours are not used (the Light mode falls back to the
-            // same silhouette automatically).
+            if (arow[x] < ICON_COVERAGE_CUT) continue;
+            // Themed flat silhouette: the Meteocons RGB plane is not used, and
+            // the Light (inverted) mode gets the same silhouette in its colour.
             (void)prow;
-            uint16_t c = col;
-            tft.drawPixel(x0 + x, y0 + y, blend565(c, bg, a));
+            tft.drawPixel(x0 + x, y0 + y, col);
         }
     }
 }
