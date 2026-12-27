@@ -53,7 +53,7 @@ CYD-Weather TODO
 
 ───── Completed ─────────────────────────────────────────────────────────────
 
-v1.6.10 — Edge Case
+v1.7.0 — Edge Case
 ------------------------------
 [x] Weather icons — dark edge outline on 2-USB (2026-12-27)
     - The 2-USB panel showed a thin black rim around the themed Meteocons
