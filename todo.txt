@@ -51,6 +51,23 @@ CYD-Weather TODO
       * drop labels at low zoom, show them only when zoomed in.
     - The data is fine; this is purely legibility.
 
+[ ] 4. Weather icons — 2-USB shows a subtle dark outline on the themed cloud (2026-12-27)
+    - On the 2-USB CYD the themed Meteocons clouds have a faint dark rim
+      around the fill; the 1-USB board renders the same page cleanly.
+    - Both envs ship identical icon data and the same drawWeatherIcon(), and
+      the only variant defines are the SPI clock (40 vs 27 MHz) and the
+      rotation / calibration code — nothing in the icon path. The 2-USB label
+      also covers several panel revisions (README), so this reads as a panel
+      difference (gamma / dark-level response), not a variant code path.
+      Unconfirmed — the 2-USB board was not probed.
+    - Suspect the per-pixel alpha blend in src/ui/icons.cpp: edge pixels
+      (alpha 1–254) blend the theme colour toward COL_BG (black), which
+      makes a dark rim. The 2-USB panel shows those low levels; the 1-USB
+      crushes them to black.
+    - Options if we fix it: gamma-lighten the alpha curve, snap low alpha to
+      the full theme colour (or drop it below a threshold), or draw the
+      silhouette unblended. Not started.
+
 ───── Completed ─────────────────────────────────────────────────────────────
 
 v1.6.9 — Bright Signals
