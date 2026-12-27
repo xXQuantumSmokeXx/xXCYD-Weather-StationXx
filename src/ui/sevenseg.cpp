@@ -1,5 +1,6 @@
 #include "sevenseg.h"
 #include "theme.h"
+#include <math.h>
 
 // Seven segments, rendered as bevelled bars. Mask bits: A B C D E F G.
 enum { SA = 1, SB = 2, SC = 4, SD = 8, SE = 16, SF = 32, SG = 64 };
@@ -110,6 +111,32 @@ int sevenSegDraw(TFT_eSPI &tft, const char *s, int x, int y, int h,
     return cx - x - gap;
 }
 
+// The tube '/': the digits' core-to-edge ramp taken from each pixel's distance to
+// the stroke's centre line, with the outline blended into the background. The
+// segments are axis-aligned and need no blending; a slanted stroke steps.
+static void drawSlashTube(TFT_eSPI &tft, int x, int y, int h,
+                          uint16_t core, uint16_t edge) {
+    const int t = segT(h);
+    const int w = segW(h);
+    const int last = (t - 1) / 2;
+    const float run  = w - w / 3 - t;
+    const float topX = x + w / 6 + run + (t - 1) * 0.5f;   // centre line, top row
+    const float step = run / (h - 1);
+    const float norm = 1.0f / sqrtf(1.0f + step * step);
+    for (int r = 0; r < h; r++) {
+        const float mid = topX - r * step;
+        for (int px = (int)mid - t; px <= (int)mid + t + 1; px++) {
+            // Depth of the pixel centre inside the stroke (negative = outside).
+            float d = t * 0.5f - fabsf(px - mid) * norm;
+            float cover = constrain(d + 0.5f, 0.0f, 1.0f);
+            if (cover <= 0.0f) continue;
+            float k = last ? constrain((last + 0.5f - d) / last, 0.0f, 1.0f) : 0.0f;
+            uint16_t c = tft.alphaBlend((uint8_t)(255.0f * (1.0f - k * k)), core, edge);
+            tft.drawPixel(px, y + r, tft.alphaBlend((uint8_t)(255.0f * cover), c, COL_BG));
+        }
+    }
+}
+
 // ── Lit-tube variant ─────────────────────────────────────────────────────
 // The digits drawn again and again, one pixel further in each time, from `edge`
 // on the outline up to `core` along the middle of every segment. A whole layer
@@ -124,7 +151,8 @@ int sevenSegDrawTube(TFT_eSPI &tft, const char *s, int x, int y, int h,
     if (last < 2) edge = tft.alphaBlend(128, core, edge);
     int cx = x;
     for (const char *p = s; *p; ++p) {
-        for (int in = 0; in <= last; in++) {
+        if (*p == '/') drawSlashTube(tft, cx, y, h, core, edge);
+        else for (int in = 0; in <= last; in++) {
             // Eased, so the fade sits in the outermost pixel and the stroke keeps
             // its weight: a linear ramp made the digits look thin and dim.
             int k = last - in;

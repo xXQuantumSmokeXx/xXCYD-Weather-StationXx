@@ -118,9 +118,12 @@ bool ewsFetch(bool wifiOk) {
     if (upd && strlen(upd) >= 16) {
         int hh = (upd[11] - '0') * 10 + (upd[12] - '0');
         int mm = (upd[14] - '0') * 10 + (upd[15] - '0');
-        int offsetHr = g_location.utcOffset / 3600;
-        int localHr  = (hh + offsetHr + 24) % 24;
-        snprintf(s_updated, sizeof(s_updated), "%02d:%02d local", localHr, mm);
+        int local = (hh * 60 + mm + g_location.utcOffset / 60 + 1440) % 1440;
+        int h12 = (local / 60) % 12;
+        if (h12 == 0) h12 = 12;
+        // Same 12-hour form as timeGetShort(), so both footer clocks match.
+        snprintf(s_updated, sizeof(s_updated), "%d:%02d%s", h12, local % 60,
+                 local < 720 ? "am" : "pm");
     } else {
         strncpy(s_updated, "--:--", sizeof(s_updated));
     }
@@ -193,13 +196,13 @@ void screenEwsDraw(TFT_eSPI &tft, bool wifiOk) {
     y += 17;
     tft.drawFastHLine(20, y, SCREEN_W - 40, COL_THEME_DIM);
 
-    // ── Stats (two rows, two columns) ────────────────────────────────────
-    y += 8;
+    // ── Stats (three rows, two columns) ──────────────────────────────────
+    // Equal 13 px gaps, by ink, from divider to bottom bar: 8 px caps, 21 px pitch.
+    y += 11;
     const int col1x = 16;
     const int col2x = 160;
 
     auto drawStatRow = [&](int x, const char *label, const char *value, uint16_t vcol) {
-        // 10 px, same as the footer line.
         int lw2 = signText(tft, label, x, y + 1, SIGN_SM, g_themeColor, COL_BG);
         signText(tft, value, x + lw2 + 6, y + 1, SIGN_SM, vcol, COL_BG);
     };
@@ -213,7 +216,7 @@ void screenEwsDraw(TFT_eSPI &tft, bool wifiOk) {
     fmtCount(s_tracked, buf, sizeof(buf));
     drawStatRow(col2x, "Tracked:", buf, COL_WHITE);
 
-    y += 20;
+    y += 21;
 
     // Row 2: Baseline | Deviation
     fmtCount(s_baseline, buf, sizeof(buf));
@@ -223,35 +226,11 @@ void screenEwsDraw(TFT_eSPI &tft, bool wifiOk) {
     snprintf(buf, sizeof(buf), "%+d", dev);
     drawStatRow(col2x, "Deviation:", buf, (dev > 0) ? COL_AMBER : COL_WHITE);
 
-    // ── Bottom: update info ───────────────────────────────────────────────
-    y += 24;
-    // "Updated 05:59 local" - the time value itself is white, the words are
-    // theme-coloured, same on the sync clock at the right.
-    {
-        int x = 16;
-        x += signText(tft, "Updated ", x, y + 3, SIGN_SM, g_themeColor, COL_BG);
-        char tval[16];
-        size_t ti = 0;
-        while (s_updated[ti] && s_updated[ti] != ' ' && ti < sizeof(tval) - 1) {
-            tval[ti] = s_updated[ti];
-            ti++;
-        }
-        tval[ti] = '\0';
-        x += signText(tft, tval, x, y + 3, SIGN_SM, COL_WHITE, COL_BG);
-        const char *rest = s_updated + ti;
-        if (*rest) signText(tft, rest, x, y + 3, SIGN_SM, g_themeColor, COL_BG);
-    }
+    y += 21;
 
-    // Credit under the right-hand stat column (Deviation). No second timestamp:
-    // at 8 px there is no room for it beside the credit, and it duplicated the
-    // "Updated" clock anyway.
-    // 10 px Orbitron is 108 px wide: at col2x=168 it ran into the right-aligned
-    // sync time, so the credit starts where the Update text leaves room.
-    signText(tft, "ADS-B Exchange", 150, y + 3, SIGN_SM, g_themeColor, COL_BG);
-    // Worker sync time, bare and right-aligned: fits in the space after the
-    // credit (a "SYNC " prefix does not).
-    signText(tft, s_sync, SCREEN_W - 10 - signWidth(tft, s_sync, SIGN_SM), y + 3,
-             SIGN_SM, COL_WHITE, COL_BG);
+    // Row 3: when AEWS published the reading | when this device last fetched it
+    drawStatRow(col1x, "Updated:", s_updated, COL_WHITE);
+    drawStatRow(col2x, "Checked:", s_sync, COL_WHITE);
 }
 
 // ── Tap — force refresh ──────────────────────────────────────────────────────

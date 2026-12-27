@@ -77,10 +77,10 @@ static void minsToHMA(char *out, size_t len, int mins) {
 }
 
 static void drawRow(TFT_eSPI &tft, int y, const char *timeStr,
-                    const char *label, const char *note, uint16_t color) {
+                    const char *label, const char *note, uint16_t color, uint16_t timeCol) {
     // 12 px, matching the daylight title: time ends by x=53, labels start at 58
     // and the right-aligned notes still clear the labels.
-    signText(tft, timeStr, 6, y + 1, SIGN_BAR, color, COL_BG);
+    signText(tft, timeStr, 6, y + 1, SIGN_BAR, timeCol, COL_BG);
     signText(tft, label, 58, y + 1, SIGN_BAR, color, COL_BG);
     if (note && note[0]) {
         int nw = signWidth(tft, note, SIGN_BAR);
@@ -149,7 +149,7 @@ void screenPlannerDraw(TFT_eSPI &tft, bool wifiOk) {
     y += 5;
 
     for (int i = 0; i < 9; i++) {
-        drawRow(tft, y, times[i], rowLabels[i], rowNotes[i], g_themeColor);
+        drawRow(tft, y, times[i], rowLabels[i], rowNotes[i], g_themeColor, (i == 3 || i == 5) ? COL_WHITE : g_themeColor);   // sunrise, sunset
         y += ROW_H;
     }
 

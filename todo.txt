@@ -101,6 +101,16 @@ Worker — crew news digest (2026-11-17)
       items, verified live after the deploy. No device change, no firmware
       release.
 
+v1.6.8 — Nip & Tuck
+------------------------------
+[x] UI polish (2026-12-27)
+    - NOW: icon and condition up 3 px; HI / LO labels share a left edge.
+    - AEWS: '/' is anti-aliased (drawSlashTube); stats are three even rows with
+      Updated (AEWS publish time) and Checked (last fetch), both 12-hour.
+    - ALERTS: every guidance line is "label: Value", value in white.
+    - ALMANAC: sunrise and sunset times in white.
+    - Checked on the 1-USB board. The 2-USB image is built, not flashed.
+
 v1.6.7 — Power Trip
 ------------------------------
 [x] OUTAGES / MAP GRID — switched to MassOutage (2026-12-26)

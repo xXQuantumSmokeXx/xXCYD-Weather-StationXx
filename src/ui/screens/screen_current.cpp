@@ -142,7 +142,7 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
 
     // ── Layout ───────────────────────────────────────────────────────────
     const int ICX    = 56;
-    const int ICY    = CONTENT_Y + 28;   // moved up to make room for font-7 HI/LO
+    const int ICY    = CONTENT_Y + 25;   // moved up to make room for font-7 HI/LO
     const int ICR    = 24;               // reduced from 34 to fit HI/LO in font 7
     const int DX     = 118;
     const int DW     = SCREEN_W - DX - 4;
@@ -159,9 +159,8 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
     signCenter(tft, cond, LEFT_W / 2, ICY + ICR + 4, SIGN_MD, g_themeColor, COL_BG);
 
     // ── LEFT: HI / LO in font 7 (7-seg, same style as main temp) ────────
-    // Positions tight-fit for ICR=24: condY ends at ~96, loVal ends at ~215
-    const int condY  = ICY + ICR + 5;
-    const int hiValY = condY + 16 + 4;   // 4px gap after condition text
+    // Positions tight-fit for ICR=24: condition ends at ~93, loVal ends at ~215
+    const int hiValY = ICY + ICR + 28;   // 7px gap after condition text
     const int loValY = hiValY + 59;
     const int tempLblDy = 1;   // HI/LO labels top-aligned, nudged down 2px
 
@@ -177,12 +176,8 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
     tft.drawCircle(hiX + hiW + 4, hiValY + 1 + 8, 2, g_themeColor);
     signText(tft, "F", hiX + hiW + 8, hiValY + 1 + 1, SIGN_MD, g_themeColor, COL_BG);
     snprintf(numBuf, sizeof(numBuf), "%d", (int)roundf(g_current.today_max));
-    int hlw = signWidth(tft, "HI", SIGN_SM);
-    int hiLblX = hiX - hlw - 7;
-    if (hiLblX < 0) hiLblX = 0;
-    signText(tft, "HI", hiLblX, hiValY + tempLblDy, SIGN_SM, g_themeColor, COL_BG);
 
-    // LO value with label left-centered
+    // LO value
     char loBuf[8];
     snprintf(loBuf, sizeof(loBuf), "%d", (int)roundf(g_current.today_min));
     int loW = sevenSegWidth(46, loBuf);
@@ -191,10 +186,13 @@ void screenCurrentDraw(TFT_eSPI &tft, bool wifiOk) {
     tft.drawCircle(loX + loW + 4, loValY + 1 + 8, 2, g_themeColor);
     signText(tft, "F", loX + loW + 8, loValY + 1 + 1, SIGN_MD, g_themeColor, COL_BG);
     snprintf(numBuf, sizeof(numBuf), "%d", (int)roundf(g_current.today_min));
-    int llw = signWidth(tft, "LO", SIGN_SM);
-    int loLblX = loX - llw - 7;
-    if (loLblX < 0) loLblX = 0;
-    signText(tft, "LO", loLblX, loValY + tempLblDy, SIGN_SM, g_themeColor, COL_BG);
+
+    // HI / LO labels share one left edge, clear of the wider of the two values.
+    // "H I" is spaced so it comes out about as wide as "LO".
+    int lblW = max(signWidth(tft, "H I", SIGN_SM), signWidth(tft, "LO", SIGN_SM));
+    int lblX = max(0, min(hiX, loX) - lblW - 7);
+    signText(tft, "H I", lblX, hiValY + tempLblDy, SIGN_SM, g_themeColor, COL_BG);
+    signText(tft, "LO", lblX, loValY + tempLblDy, SIGN_SM, g_themeColor, COL_BG);
 
     // RIGHT: large temperature
     char buf[24];

@@ -123,23 +123,37 @@ void formatUpdated(char *out, size_t size) {
     snprintf(out, size, "%d:%02d%s", h % 12 ? h % 12 : 12, lt->tm_min, h < 12 ? "A" : "P");
 }
 const char *guidance(const Assessment &a) {
+    // Every message is "label: Value"; labelLine() draws the value in white.
     // Prioritize immediate life-safety hazards when levels are tied.
     if (a.storm == a.overall && a.storm >= RISK_ELEVATED) {
-        if (a.storm == RISK_CRITICAL) return "Seek substantial shelter; avoid windows.";
-        if (a.storm == RISK_HIGH) return "Move activities indoors before storms.";
-        return "Monitor conditions; secure loose items.";
+        if (a.storm == RISK_CRITICAL) return "Seek substantial shelter: Avoid Windows";
+        if (a.storm == RISK_HIGH) return "Storms expected: Move Activities Indoors";
+        return "Monitor conditions: Secure Loose Items";
     }
     if (a.heat == a.overall && a.heat >= RISK_ELEVATED) {
-        if (a.heat == RISK_CRITICAL) return "Avoid exertion; seek cooled shelter.";
-        if (a.heat == RISK_HIGH) return "Hydrate often; take cooling breaks.";
-        return "Hydrate regularly; limit hard activity.";
+        if (a.heat == RISK_CRITICAL) return "Avoid exertion: Seek Cooled Shelter";
+        if (a.heat == RISK_HIGH) return "Hydrate often: Take Cooling Breaks";
+        return "Hydrate regularly: Limit Hard Activity";
     }
     if (a.fire == a.overall && a.fire >= RISK_ELEVATED) {
-        if (a.fire == RISK_CRITICAL) return "Avoid ignition sources; track alerts.";
-        if (a.fire == RISK_HIGH) return "Postpone burning; fire may spread fast.";
-        return "Avoid sparks and unattended flames.";
+        if (a.fire == RISK_CRITICAL) return "Avoid ignition sources: Track Alerts";
+        if (a.fire == RISK_HIGH) return "Postpone burning: Fire May Spread Fast";
+        return "Avoid sparks: No Unattended Flames";
     }
-    return "No special precautions needed right now.";
+    return "Precautions: None Needed Right Now";
+}
+// "Label: value" line: themed up to and including the colon, value in white.
+// Text without a colon is drawn whole in `plain`.
+void labelLine(TFT_eSPI &tft, const char *s, int x, int y, uint16_t plain) {
+    const char *colon = strstr(s, ": ");
+    char label[40];
+    if (!colon || (size_t)(colon - s) + 3 > sizeof(label)) {
+        signText(tft, s, x, y, SIGN_SM, plain, COL_BG);
+        return;
+    }
+    snprintf(label, sizeof(label), "%.*s", (int)(colon - s) + 2, s);
+    x += signText(tft, label, x, y, SIGN_SM, g_themeColor, COL_BG);
+    signText(tft, colon + 2, x, y, SIGN_SM, COL_WHITE, COL_BG);
 }
 void card(TFT_eSPI&t,int x,const char*label,Risk r){uint16_t c=color(r);t.fillRoundRect(x,104,96,48,4,COL_BG);t.drawRoundRect(x,104,96,48,4,g_themeColor);signText(t,label,x+7,109,SIGN_SM,g_themeColor,COL_BG);
     // "ELEVATED" at 15 px is ~101 px, wider than the 96 px card: drop those to 10 px.
@@ -152,7 +166,7 @@ void screenFireteamDraw(TFT_eSPI &tft, bool wifiOk) {
     Assessment a=assess();uint16_t c=color(a.overall);signText(tft,"READINESS LEVEL",10,29,SIGN_SM,g_themeColor,COL_BG);signText(tft,name(a.overall),10,44,SIGN_LG,c,COL_BG);
     // Air Quality — right-aligned, same y as readiness
     {int w=signWidth(tft,"AIR QUALITY",SIGN_SM);signText(tft,"AIR QUALITY",SCREEN_W-w-10,29,SIGN_SM,g_themeColor,COL_BG);uint16_t aq=aqiColor(g_current.aqi);char aqs[8];snprintf(aqs,sizeof(aqs),g_current.aqi>=0?"%d":"--",g_current.aqi);int aw=sevenSegWidth(30,aqs);sevenSegDrawTube(tft,aqs,SCREEN_W-aw-10,42,30,aq,colTubeEdge(aq));}
-    tft.drawFastHLine(10,78,300,g_themeColor);signText(tft,a.reason,10,84,SIGN_SM,COL_WHITE,COL_BG);
+    tft.drawFastHLine(10,78,300,g_themeColor);labelLine(tft,a.reason,10,84,COL_WHITE);
     card(tft,8,"FIRE",a.fire);card(tft,112,"STORM",a.storm);card(tft,216,"HEAT",a.heat);
     char updated[24], start[10], end[10];
     formatUpdated(updated, sizeof(updated));
@@ -169,5 +183,5 @@ void screenFireteamDraw(TFT_eSPI &tft, bool wifiOk) {
     else if (a.startHour == a.endHour) snprintf(riskBuf, sizeof(riskBuf), "Highest risk near %s", start);
     else snprintf(riskBuf, sizeof(riskBuf), "Highest risk %s - %s", start, end);
     signText(tft, riskBuf, 10, 179, SIGN_SM, c, COL_BG);
-    signText(tft, guidance(a), 10, 196, SIGN_SM, g_themeColor, COL_BG);
+    labelLine(tft, guidance(a), 10, 196, g_themeColor);
 }
