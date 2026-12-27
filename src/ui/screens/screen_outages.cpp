@@ -196,7 +196,18 @@ static void drawDelta(TFT_eSPI &tft, const OutSeries &s, int y) {
 
 // One 24 h block: label + delta on the top row, bars, then now/peak.
 static void drawChart(TFT_eSPI &tft, const OutSeries &s, const char *label, int y, int barH) {
-    signText(tft, label, X0, y - 2, SIGN_SM, g_themeColor, COL_BG);
+    // Chart title: the name stays themed, the "24H" suffix is white.
+    const char *suf = strstr(label, " 24H");
+    if (suf) {
+        int w = 0;
+        if (suf > label) {
+            String pre = String(label).substring(0, suf - label);
+            w = signText(tft, pre.c_str(), X0, y - 2, SIGN_SM, g_themeColor, COL_BG);
+        }
+        signText(tft, "24H", X0 + w + 4, y - 2, SIGN_SM, COL_WHITE, COL_BG);
+    } else {
+        signText(tft, label, X0, y - 2, SIGN_SM, g_themeColor, COL_BG);
+    }
     drawDelta(tft, s, y);
 
     int barTop = y + 12;
@@ -258,8 +269,9 @@ static void drawOutTotals(TFT_eSPI &tft, int y) {
     fmtComma(s_incidents, a, sizeof(a));
     fmtComma(s_counties, b, sizeof(b));
 
-    snprintf(line, sizeof(line), "%s incidents", a);
-    signText(tft, line, X0, y + 1, SIGN_MD, COL_WHITE, COL_BG);
+    // Count in white, the word "incidents" themed.
+    int nw = signText(tft, a, X0, y + 1, SIGN_MD, COL_WHITE, COL_BG);
+    signText(tft, "incidents", X0 + nw + 4, y + 1, SIGN_MD, g_themeColor, COL_BG);
 
     // Source tag on the right â€” ODIN's coverage is participating utilities
     // only, so the figure must not read as a national total.

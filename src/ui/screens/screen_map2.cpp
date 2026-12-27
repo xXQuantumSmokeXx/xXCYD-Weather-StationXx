@@ -234,10 +234,11 @@ static void drawLegendCell(TFT_eSPI &tft, int idx, const char *label,
     int x = idx * LEGEND_CELL;
     tft.fillRect(x, LEGEND_Y, LEGEND_CELL, LEGEND_H, COL_BG);
 
-    char buf[16];
-    snprintf(buf, sizeof(buf), "%s %s", label, val);
     signBegin(tft, SIGN_SM);
-    int total = 8 + 3 + tft.textWidth(buf);
+    int lw = tft.textWidth(label);
+    int sw = tft.textWidth(" ");
+    int vw = tft.textWidth(val);
+    int total = 8 + 3 + lw + sw + vw;
     int bx = x + (LEGEND_CELL - total) / 2;
     int cy = LEGEND_Y + LEGEND_H / 2;
 
@@ -254,9 +255,15 @@ static void drawLegendCell(TFT_eSPI &tft, int idx, const char *label,
         default: drawGlyph(tft, SMOKE_GLYPH, icx, cy, iconCol); break;
     }
 
+    // Label stays themed, the value is white.
+    int tx = bx + 8 + 3;
+    int ty = LEGEND_Y + (LEGEND_H - 8) / 2 - 2;
     tft.setTextColor(g_themeColor, COL_BG);
-    tft.setCursor(bx + 8 + 3, LEGEND_Y + (LEGEND_H - 8) / 2 - 2);
-    tft.print(buf);
+    tft.setCursor(tx, ty);
+    tft.print(label);
+    tft.setTextColor(COL_WHITE, COL_BG);
+    tft.setCursor(tx + lw + sw, ty);
+    tft.print(val);
     signEnd(tft);
 }
 

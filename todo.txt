@@ -101,6 +101,19 @@ Worker — crew news digest (2026-11-17)
       items, verified live after the deploy. No device change, no firmware
       release.
 
+v1.6.9 — Bright Signals
+------------------------------
+[x] Colour polish (2026-12-27)
+    - FIRES: [ST] state tag and (N ac) acreage in white per entry; name,
+      cause, containment and date stay theme.
+    - USGS magnitude ramp: 3.5+ green, 4.0+ yellow-green, 5.0+ yellow,
+      6.0+ orange, 7.0+ red (below 3.5 theme).
+    - OUTAGES: incident count white, "incidents" theme; both chart titles
+      (NATIONAL / state + 24H) get 24H in white.
+    - MAP / WX MAP: legend values white, labels theme (MAP off-state dims
+      the whole cell as before).
+    - Flashed to the 1-USB board.
+
 v1.6.8 — Nip & Tuck
 ------------------------------
 [x] UI polish (2026-12-27)

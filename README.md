@@ -7,15 +7,15 @@ CYD tactical monitoring station — real-time weather, space weather, solar day 
 ## Screens
 
 <p align="center">
-  <img src="ScreenShots/v1.6.8/BOOT.png" alt="SPLASH" />
+  <img src="ScreenShots/v1.6.9/BOOT.png" alt="SPLASH" />
 </p>
 
 | | | | |
 |---|---|---|---|
-| ![NOW](ScreenShots/v1.6.8/NOW.png) | ![HOURLY](ScreenShots/v1.6.8/HOURLY.png) | ![5-DAY](ScreenShots/v1.6.8/5-DAY.png) | ![SOLAR](ScreenShots/v1.6.8/SOLAR.png) |
-| ![ALERTS](ScreenShots/v1.6.8/ALERTS.png) | ![AEWS](ScreenShots/v1.6.8/AEWS.png) | ![FIRES](ScreenShots/v1.6.8/FIRES.png) | ![USGS](ScreenShots/v1.6.8/USGS.png) |
-| ![OUTAGES](ScreenShots/v1.6.8/OUTAGES.png) | ![VOLCANOES](ScreenShots/v1.6.8/VOLCANOES.png) | ![NEWS](ScreenShots/v1.6.8/NEWS.png) | ![ALMANAC](ScreenShots/v1.6.8/ALMANAC.png) |
-| ![MAP](ScreenShots/v1.6.8/MAP.png) | ![WX MAP](ScreenShots/v1.6.8/WXMAP.png) | ![SETTINGS](ScreenShots/v1.6.8/SETTINGS.png) | ![ZIP keypad](ScreenShots/v1.6.8/ZIP.png) |
+| ![NOW](ScreenShots/v1.6.9/NOW.png) | ![HOURLY](ScreenShots/v1.6.9/HOURLY.png) | ![5-DAY](ScreenShots/v1.6.9/5-DAY.png) | ![SOLAR](ScreenShots/v1.6.9/SOLAR.png) |
+| ![ALERTS](ScreenShots/v1.6.9/ALERTS.png) | ![AEWS](ScreenShots/v1.6.9/AEWS.png) | ![FIRES](ScreenShots/v1.6.9/FIRES.png) | ![USGS](ScreenShots/v1.6.9/USGS.png) |
+| ![OUTAGES](ScreenShots/v1.6.9/OUTAGES.png) | ![VOLCANOES](ScreenShots/v1.6.9/VOLCANOES.png) | ![NEWS](ScreenShots/v1.6.9/NEWS.png) | ![ALMANAC](ScreenShots/v1.6.9/ALMANAC.png) |
+| ![MAP](ScreenShots/v1.6.9/MAP.png) | ![WX MAP](ScreenShots/v1.6.9/WXMAP.png) | ![SETTINGS](ScreenShots/v1.6.9/SETTINGS.png) | ![ZIP keypad](ScreenShots/v1.6.9/ZIP.png) |
 
 <!--
 Screenshots: captures live in ScreenShots/<release>[-rN]/ - a new folder name every time the images change.
@@ -77,10 +77,12 @@ serial capture when pyserial is unavailable.
 - When fewer than 12 are open, the rest of the page is filled (below a hairline) with the most recent 100+ acre fires that are no longer open
 - Tap title bar to force a refresh
 - Prescribed burns automatically filtered out; auto-refreshes hourly
+- State tag and acreage are white; the rest of the row stays theme-colored
 
 **USGS screen:**
 - USGS earthquake feed — M3.5+ events with magnitude, location, and time (UTC, 12-hour format)
 - 36 entries, scrollable via swipe up/down (12 per page, exactly 3 pages)
+- Magnitude color ramp: 3.5+ green, 4.0+ yellow-green, 5.0+ yellow, 6.0+ orange, 7.0+ red
 - Sorted newest-first (API-native ordering); tap title bar to force a refresh
 - Auto-refreshes every 15 minutes
 
@@ -112,6 +114,7 @@ serial capture when pyserial is unavailable.
 - US power outages — national reported total, active incidents, and the top four states by customers out
 - Two 24-hour sparklines: national and the caller's own state (30 bars, max-per-bucket so spikes survive; the current bar is white)
 - Each chart shows current, 24 h peak, and direction (amber ▲ rising, green ▼ falling, theme-colored flat)
+- The incident count and the "24H" chart tags are white
 - Source: [MassOutage](https://massoutage.com) — county-level reports from ~900 utility feeds with a true 24 h history, credited on the page. No feed covers every utility, so the headline is labeled **REPORTED OUT** rather than a national total
 - Data via Quantum-Meteor API (`/grid`), 10-minute cache. If the source goes down, the last good data is shown for up to 6 hours
 - Nothing to set up on the device. Running your own Worker? It needs a free MassOutage API key (`npx wrangler secret put MO_API_KEY`); without one it uses the DOE/ORNL ODIN feed, which stopped updating on 2026-12-08
@@ -166,7 +169,7 @@ serial capture when pyserial is unavailable.
 - Tap the title bar on any screen to force an immediate data re-fetch (weather screens) or data-screen refresh (SOLAR, FIRES, USGS, OUTAGES, NEWS, MAP, WX MAP)
 - **Double-tap to pause rotation** — while auto-rotate is enabled, double-tap the content area (between the top and bottom bars) on any rotation page, NOW through WX MAP, to pause the rotation; double-tap again to resume. SETTINGS is excluded because its page checkboxes have their own double-tap, and on MAP and WX MAP the top bar and layer bar keep their own taps. The toggle waits out the triple-tap window, so a third quick tap still reboots rather than toggling rotation
 - **Triple-tap reboot** — three taps in quick succession (each within 600 ms of the last) anywhere between the top and bottom bars restarts the firmware and shows "Rebooting...". Works on the data screens, NOW through NEWS; ALMANAC, MAP, WX MAP and SETTINGS use body taps for their own controls, so they are excluded. A screen change, a swipe or a tap in either bar breaks the sequence
-- FIRES and USGS headline text uses the active theme color
+- FIRES and USGS text uses the active theme color; FIRES state tags and acreage are white, and USGS magnitudes run green -> yellow-green -> yellow -> orange -> red (3.5 / 4.0 / 5.0 / 6.0 / 7.0+). Legend values on MAP / WX MAP are white
 - 15 screens total: NOW, HOURLY, 5-DAY, SOLAR, ALERTS, AEWS, FIRES, USGS, OUTAGES, VOLCANOES, NEWS, ALMANAC, MAP, WX MAP, SETTINGS
 
 ### Setup

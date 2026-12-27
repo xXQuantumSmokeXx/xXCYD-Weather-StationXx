@@ -79,6 +79,46 @@ static String fitText(TFT_eSPI &tft, const char *src, int maxPx) {
     return String("..");
 }
 
+// Row title is "<name> [ST] (12 ac) <cause ...>".  The state tag and the
+// acreage are drawn white; name, cause and containment stay theme-coloured.
+static void drawFireTitle(TFT_eSPI &tft, const char *s, int x, int y) {
+    signBegin(tft, SIGN_SM);
+    const int len = (int)strlen(s);
+    int run = 0, cx = x;
+    auto emit = [&](int from, int to, uint16_t col) {
+        if (to <= from) return;
+        String t = String(s).substring(from, to);
+        tft.setTextColor(col, COL_BG);
+        tft.setCursor(cx, y);
+        int w = tft.textWidth(t);
+        tft.print(t);
+        cx += w;
+    };
+    for (int i = 1; i < len; i++) {
+        int tokEnd = 0;
+        if (s[i] == ' ' && i + 1 < len) {
+            if (s[i + 1] == '[') {
+                int j = i + 2;
+                while (j < len && j < i + 8 && s[j] != ']') j++;
+                if (j < len && s[j] == ']') tokEnd = j + 1;
+            } else if (s[i + 1] == '(') {
+                int j = i + 2;
+                while (j < len && s[j] != ')') j++;
+                if (j < len && j >= i + 6 &&
+                    s[j - 1] == 'c' && s[j - 2] == 'a' && s[j - 3] == ' ' &&
+                    s[j - 4] >= '0' && s[j - 4] <= '9') tokEnd = j + 1;
+            }
+        }
+        if (tokEnd == 0) continue;
+        emit(run, i, g_themeColor);
+        emit(i, tokEnd, COL_WHITE);
+        run = tokEnd;
+        i = tokEnd - 1;
+    }
+    emit(run, len, g_themeColor);
+    signEnd(tft);
+}
+
 static bool stale() {
     // First load: go almost immediately. The old 30 s floor meant a board that
     // booted straight onto MAP (or this page) drew an empty list and then sat
@@ -244,7 +284,7 @@ static void drawFireList(TFT_eSPI &tft) {
         int dateX = SCREEN_W - dateW - 4;
         String title = fitText(tft, s_fires[i].title, dateX - 6);
         signEnd(tft);
-        signText(tft, title.c_str(), 4, y + 2, SIGN_SM, g_themeColor, COL_BG);
+        drawFireTitle(tft, title.c_str(), 4, y + 2);
         signText(tft, s_fires[i].when, dateX, y + 2, SIGN_SM, g_themeColor, COL_BG);
         curY += FIRE_ROW_H;
     }

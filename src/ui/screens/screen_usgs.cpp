@@ -51,10 +51,14 @@ static String fitText(TFT_eSPI &tft, const char *src, int maxPx) {
     return String("..");
 }
 
+// Heat ramp: 3.5 green, 4.0 yellow-green, 5.0 yellow, 6.0 orange, 7.0+ red;
+// below 3.5 it stays the active theme colour.
 static uint16_t magColor(float mag) {
     if (mag >= 7.0f) return COL_RED;
     if (mag >= 6.0f) return COL_AMBER;
     if (mag >= 5.0f) return COL_STORM;
+    if (mag >= 4.0f) return 0xAFE0u;   // yellow-green
+    if (mag >= 3.5f) return 0x07E0u;   // green
     return g_themeColor;
 }
 

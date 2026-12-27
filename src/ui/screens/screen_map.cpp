@@ -302,11 +302,14 @@ static void drawLegendCell(TFT_eSPI &tft, int idx, const char *label,
     int x = idx * LEGEND_CELL;
     tft.fillRect(x, LEGEND_Y, LEGEND_CELL, LEGEND_H, COL_BG);
 
-    char buf[16];
-    if (on) snprintf(buf, sizeof(buf), "%s %s", label, count);
-    else    snprintf(buf, sizeof(buf), "%s -", label);
+    char val[8];
+    if (on) snprintf(val, sizeof(val), "%s", count);
+    else    snprintf(val, sizeof(val), "-");
     signBegin(tft, SIGN_SM);
-    int total = LEGEND_ICON + LEGEND_GAP + tft.textWidth(buf);
+    int lw = tft.textWidth(label);
+    int sw = tft.textWidth(" ");
+    int vw = tft.textWidth(val);
+    int total = LEGEND_ICON + LEGEND_GAP + lw + sw + vw;
     int bx = x + (LEGEND_CELL - total) / 2;      // evenly spaced within the cell
     int cy = LEGEND_Y + LEGEND_H / 2;
 
@@ -325,9 +328,15 @@ static void drawLegendCell(TFT_eSPI &tft, int idx, const char *label,
                                   iconCol); break;
     }
 
+    // Label stays themed, the count is white (both dim when the layer is off).
+    int tx = bx + LEGEND_ICON + LEGEND_GAP;
+    int ty = LEGEND_Y + (LEGEND_H - 8) / 2 - 2;
     tft.setTextColor(textCol, COL_BG);
-    tft.setCursor(bx + LEGEND_ICON + LEGEND_GAP, LEGEND_Y + (LEGEND_H - 8) / 2 - 2);
-    tft.print(buf);
+    tft.setCursor(tx, ty);
+    tft.print(label);
+    tft.setTextColor(on ? COL_WHITE : COL_DIM, COL_BG);
+    tft.setCursor(tx + lw + sw, ty);
+    tft.print(val);
     signEnd(tft);
 }
 
